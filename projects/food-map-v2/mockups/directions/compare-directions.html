@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>方向对比 · 食堂早报 vs 夜菜单</title>
+<style>
+  :root {
+    --ink: #16212b; --text: #3d4b58; --muted: #7a8793; --line: #e3e8ee;
+    --bg: #eef1f2; --surface: #fff; --brand: #025394; --brand-2: #1c6eae;
+    --serif: "Songti SC", "STSong", "SimSun", "Noto Serif SC", Georgia, serif;
+    --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; width: 1440px; background:
+      radial-gradient(60% 40% at 20% 0%, rgb(2 83 148 / .06), transparent 60%),
+      radial-gradient(50% 40% at 90% 10%, rgb(176 138 79 / .07), transparent 60%),
+      var(--bg);
+    font-family: var(--sans); color: var(--text); padding: 56px 64px 48px;
+  }
+  .eyebrow { font-size: 12px; letter-spacing: .18em; color: var(--muted); }
+  h1 { margin: 14px 0 10px; font-size: 38px; line-height: 1.2; font-weight: 700; color: var(--ink); letter-spacing: .01em; }
+  h1 em { font-style: normal; color: var(--brand); }
+  .lead { margin: 0; font-size: 14px; line-height: 1.7; color: var(--text); max-width: 760px; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 40px; }
+  .col { background: var(--surface); border-radius: 20px; padding: 28px; box-shadow: 0 1px 2px rgb(16 24 32 / .05), 0 18px 40px rgb(16 24 32 / .07); }
+  .col-head { display: flex; align-items: baseline; justify-content: space-between; }
+  .col-head b { font-size: 20px; font-weight: 700; color: var(--ink); }
+  .col-head span { font-size: 11px; letter-spacing: .14em; color: var(--muted); }
+  .col-sub { margin: 8px 0 0; font-size: 13px; line-height: 1.7; color: var(--text); }
+
+  .phone { display: flex; gap: 24px; margin-top: 22px; align-items: flex-start; }
+  .phone img { width: 300px; border-radius: 18px; box-shadow: 0 2px 6px rgb(16 24 32 / .12), 0 22px 44px rgb(16 24 32 / .16); display: block; }
+
+  .facts { flex: 1; min-width: 0; }
+  .facts h3 { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .14em; color: var(--muted); }
+  .facts ul { margin: 0 0 16px; padding: 0; list-style: none; }
+  .facts li { position: relative; padding-left: 12px; font-size: 12px; line-height: 1.65; color: var(--text); }
+  .facts li::before { content: ""; position: absolute; left: 0; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--brand-2); }
+  .swatches { display: flex; gap: 6px; margin: 4px 0 18px; }
+  .sw { width: 34px; height: 22px; border-radius: 4px; border: 1px solid rgb(16 24 32 / .08); }
+
+  .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+  .note { background: rgb(255 255 255 / .82); border-radius: 14px; padding: 18px 20px; }
+  .note b { display: block; font-size: 11px; letter-spacing: .12em; color: var(--muted); margin-bottom: 6px; }
+  .note p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--text); }
+  .foot { margin-top: 26px; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+</style>
+</head>
+<body>
+  <div class="eyebrow">FOOD MAP · V2 · 首屏方向对照</div>
+  <h1>同一份数据，<em>两种语气</em></h1>
+  <p class="lead">左边是「食堂早报」：把推荐当成一期报纸的头条，价格、窗口、评分像版面上的数字栏；右边是「夜菜单」：把一道菜当成烛光菜单上的今日特菜，只留一次推荐和一句描述。两侧共用 DESIGN.md 的品牌蓝与四档评分，只换语气。</p>
+
+  <div class="cols">
+    <section class="col">
+      <div class="col-head"><b>食堂早报</b><span>EDITORIAL</span></div>
+      <p class="col-sub">像食堂自己印的一张早报：宋体标题、双线页眉、灰度门头照、价格与窗口并排的数字栏。信息密度高，但每一栏都有版面理由。</p>
+      <div class="phone">
+        <img src="editorial.png" alt="食堂早报首屏">
+        <div class="facts">
+          <h3>TOKENS</h3>
+          <div class="swatches">
+            <span class="sw" style="background:#f4f5f1"></span>
+            <span class="sw" style="background:#14181a"></span>
+            <span class="sw" style="background:#004585"></span>
+            <span class="sw" style="background:#c8cec7"></span>
+          </div>
+          <h3>为什么成立</h3>
+          <ul>
+            <li>「吃什么」被写成头条，而不是一屏卡片</li>
+            <li>2.9 / ¥6 / 7 人评过 做成版面上的数字栏</li>
+            <li>序号只出现在排行榜——排行本来就是序列</li>
+          </ul>
+          <h3>风险</h3>
+          <ul>
+            <li>灰度照片可能让「现包」的食欲感打折</li>
+            <li>文字链接偏多，拇指点击面要重新校</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="col">
+      <div class="col-head"><b>夜菜单</b><span>LUXURY</span></div>
+      <p class="col-sub">像深夜食堂递上来的一张菜单卡：夜蓝底、骨白字、黄铜细线画框，一道菜居中，评价与价格各占一行，其余菜用引导线排在下面。</p>
+      <div class="phone">
+        <img src="luxury.png" alt="夜菜单首屏">
+        <div class="facts">
+          <h3>TOKENS</h3>
+          <div class="swatches">
+            <span class="sw" style="background:#0c1620"></span>
+            <span class="sw" style="background:#efe9dc"></span>
+            <span class="sw" style="background:#b08a4f"></span>
+            <span class="sw" style="background:#8a8578"></span>
+          </div>
+          <h3>为什么成立</h3>
+          <ul>
+            <li>一次只推荐一道菜，正中「今天吃什么」</li>
+            <li>画框 + 圆形门头照 + 黄铜，克制但有分量</li>
+            <li>引导线菜单是食堂告示牌的原始语法</li>
+          </ul>
+          <h3>风险</h3>
+          <ul>
+            <li>深色底在小程序/低端屏上易发灰</li>
+            <li>留白多，一屏能放的信息比左图少一半</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="notes">
+    <div class="note"><b>共同约束</b><p>四档评分（好吃/还行/一般/难吃）、加权分 x.x / 4、PRIOR_M = 4 / PRIOR_C = 2.0、推荐 → 换一个 → 看看菜单 的决策顺序，两边都没有动。</p></div>
+    <div class="note"><b>取舍点</b><p>左图把「选择」摊开成版面，右图把「选择」收成一次决定。前者耐看、后者好卖——取决于你希望用户 3 秒内决定，还是在页面上多待一会儿。</p></div>
+    <div class="note"><b>下一步</b><p>选一个方向后，把 DESIGN.md 的 token 收敛成该方向，再按 PRD 的六步闭环做可点 demo；两版都保留在 mockups/directions/ 里。</p></div>
+  </div>
+
+  <p class="foot">截图：Chrome headless 390 × 844 · tools/web-check/shot.mjs · 无 console / 网络报错</p>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>web-check smoke test</title>
+<style>
+  body { margin: 0; height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif;
+         background: linear-gradient(135deg, #0b1020, #16224a 60%, #2b3f7a); color: #e8ecff; }
+  .card { padding: 40px 56px; border-radius: 20px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); }
+  h1 { margin: 0 0 12px; font-size: 32px; }
+  p { margin: 0; opacity: .75; }
+  code { background: rgba(255,255,255,.12); padding: 2px 6px; border-radius: 6px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>截图链路正常</h1>
+    <p>若能在 PNG 里看到这张卡片，说明 <code>puppeteer-core + 本机 Chrome</code> 可用。</p>
+  </div>
+</body>
+</html>

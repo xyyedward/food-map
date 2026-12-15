@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>方向 B · 夜菜单（luxury）</title>
+<style>
+  /* Direction B — “夜菜单”: the dish treated like the plat du jour on a late-night canteen menu card.
+     Night-blue ground (not neutral black), bone type, brass hairlines; the only ornament is the frame. */
+  :root {
+    --night: #0c1620;
+    --night-2: #0f1c28;
+    --bone: #efe9dc;
+    --bone-dim: #c9c2b3;
+    --brass: #b08a4f;
+    --brass-dim: rgb(176 138 79 / .55);
+    --muted: #8a8578;
+    --serif: "Songti SC", "STSong", "SimSun", "Noto Serif SC", Georgia, serif;
+    --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #060b10; display: grid; place-items: center; min-height: 100vh; font-family: var(--sans); }
+  .screen {
+    width: 390px; height: 844px; position: relative; overflow: hidden;
+    background:
+      radial-gradient(120% 60% at 50% 0%, rgb(176 138 79 / .07), transparent 62%),
+      var(--night);
+    color: var(--bone);
+    display: flex; flex-direction: column;
+  }
+  .frame { position: absolute; inset: 12px; border: 1px solid var(--brass-dim); pointer-events: none; }
+  .frame::after { content: ""; position: absolute; inset: 4px; border: 1px solid rgb(176 138 79 / .18); }
+
+  header { padding: 34px 30px 0; text-align: center; }
+  .brand { margin: 0; font-family: var(--serif); font-size: 12px; letter-spacing: .42em; color: var(--bone); text-indent: .42em; }
+  .brand small { display: block; margin-top: 8px; font-family: var(--sans); font-size: 9px; letter-spacing: .3em; color: var(--muted); }
+  .orn { display: flex; align-items: center; gap: 12px; margin: 18px auto 0; width: 150px; }
+  .orn i { flex: 1; height: 1px; background: var(--brass-dim); }
+  .orn b { width: 5px; height: 5px; display: block; transform: rotate(45deg); border: 1px solid var(--brass); }
+
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 22px 30px 0; text-align: center; }
+
+  .medal { width: 96px; height: 96px; border-radius: 50%; padding: 5px; border: 1px solid var(--brass-dim); }
+  .medal img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: center 26%; display: block; filter: saturate(.82) contrast(1.04); }
+
+  .kicker { margin: 18px 0 0; font-size: 9px; letter-spacing: .34em; color: var(--brass); text-indent: .34em; }
+
+  h1 { margin: 10px 0 0; font-family: var(--serif); font-size: 27px; font-weight: 500; letter-spacing: .1em; text-indent: .1em; color: var(--bone); }
+  .sub { margin: 9px 0 0; font-size: 10px; letter-spacing: .14em; color: var(--muted); }
+  .sub .open { color: var(--brass); }
+
+  .score { display: flex; align-items: baseline; justify-content: center; gap: 14px; margin-top: 20px; }
+  .score .big { font-family: var(--serif); font-size: 18px; color: var(--brass); font-variant-numeric: tabular-nums; }
+  .score .of { font-size: 10px; color: var(--muted); letter-spacing: .08em; }
+  .score .price { font-family: var(--serif); font-size: 18px; color: var(--bone); }
+  .score .tag { font-size: 9px; color: var(--muted); letter-spacing: .1em; }
+
+  .reasons { margin: 14px 0 0; font-size: 10px; letter-spacing: .12em; color: var(--bone-dim); }
+  .reasons i { font-style: normal; color: var(--brass); margin: 0 8px; }
+  .desc { margin: 12px auto 0; max-width: 238px; font-family: var(--serif); font-size: 11px; line-height: 1.95; color: var(--bone-dim); }
+
+  .actions { margin-top: 26px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .cta { width: 236px; height: 46px; background: transparent; border: 1px solid var(--brass-dim); color: var(--brass); font-family: var(--serif); font-size: 14px; letter-spacing: .3em; text-indent: .3em; cursor: pointer; }
+  .link { font-size: 10px; letter-spacing: .16em; color: var(--bone-dim); text-decoration: none; border-bottom: 1px solid rgb(201 194 179 / .45); padding-bottom: 3px; }
+
+  .others { width: 100%; margin-top: 34px; }
+  .others h2 { margin: 0 0 12px; font-size: 9px; font-weight: 400; letter-spacing: .34em; color: var(--muted); text-indent: .34em; }
+  .others ul { list-style: none; margin: 0; padding: 0; }
+  .others li { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; font-family: var(--serif); font-size: 13px; color: var(--bone); }
+  .others li .lead { flex: 1; border-bottom: 1px dotted rgb(176 138 79 / .42); transform: translateY(-3px); }
+  .others li small { font-family: var(--sans); font-size: 9px; letter-spacing: .08em; color: var(--muted); }
+  .others li .s { font-variant-numeric: tabular-nums; color: var(--bone-dim); }
+
+  .foot { margin: auto 0 0; padding: 24px 0 6px; text-align: center; font-size: 9px; letter-spacing: .26em; color: var(--muted); text-indent: .26em; }
+  nav { display: flex; justify-content: space-around; padding: 12px 34px 20px; border-top: 1px solid rgb(176 138 79 / .2); margin: 0 22px; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 9px; letter-spacing: .18em; color: var(--muted); }
+  .tab.on { color: var(--brass); }
+  .tab svg { width: 19px; height: 19px; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="frame"></div>
+
+  <header>
+    <p class="brand">吃什么<small>东区食堂 · 一楼</small></p>
+    <div class="orn"><i></i><b></b><i></i></div>
+  </header>
+
+  <main>
+    <div class="medal"><img src="../../../food-map/map-assets/15.jpg" alt="可晨包子门头"></div>
+    <p class="kicker">今日推荐</p>
+    <h1>招牌鲜肉小笼包</h1>
+    <p class="sub">可晨包子 · 窗口 16 · <span class="open">营业中</span></p>
+
+    <div class="score">
+      <span class="big">2.9</span><span class="of">/ 4</span>
+      <span class="tag">七人评过</span>
+      <span class="price">¥6</span><span class="tag">每笼</span>
+    </div>
+
+    <p class="reasons">现包现蒸<i>·</i>7:00 开门<i>·</i>不辣</p>
+    <p class="desc">皮薄、现包，七点开门；一笼六个，不辣。</p>
+
+    <div class="actions">
+      <button class="cta">换一个</button>
+      <a class="link" href="#">看看菜单</a>
+    </div>
+
+    <section class="others">
+      <h2>今日其他</h2>
+      <ul>
+        <li><span>热干面</span><small>冯妈妈</small><span class="lead"></span><span class="s">2.9</span></li>
+        <li><span>招牌红烧肉</span><small>大伙餐</small><span class="lead"></span><span class="s">2.9</span></li>
+      </ul>
+    </section>
+
+    <p class="foot">12:10 午市 · 今日 5 家在营业</p>
+  </main>
+
+  <nav>
+    <div class="tab on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M4 12h16M6 12v7m12-7v7"/><path d="M7 12c0-2 1.4-3.2 3-2.4l2 1.2 2-1.2c1.6-.8 3 .4 3 2.4"/></svg>
+      吃什么
+    </div>
+    <div class="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M12 21s-7-5.4-7-11a7 7 0 1 1 14 0c0 5.6-7 11-7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
+      地图
+    </div>
+    <div class="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c1.3-3.2 3.7-4.8 6.5-4.8s5.2 1.6 6.5 4.8"/></svg>
+      我的
+    </div>
+  </nav>
+</div>
+</body>
+</html>

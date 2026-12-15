@@ -1,0 +1,19 @@
+# 本机会话记忆 / 临时产物（含对话记录与本地路径）
+.dsh/
+.scratch/
+
+# 依赖
+node_modules/
+
+# 本地交付包副本
+*.zip
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 测试临时截图
+tools/web-check/smoke.png
+tools/web-check/out*.png

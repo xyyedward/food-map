@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>方向 A · 食堂早报（editorial）</title>
+<style>
+  /* Direction A — “食堂早报”: a canteen price board printed as an editorial page.
+     Palette from DESIGN.md 2.1/2.3; paper is steel-white, not cream; the only accent is brand ink blue. */
+  :root {
+    --paper: #f4f5f1;
+    --ink: #14181a;
+    --ink-soft: #39424a;
+    --muted: #6d767c;
+    --rule: #c8cec7;
+    --blue: #004585;
+    --blue-soft: #025394;
+    --serif: "Songti SC", "STSong", "SimSun", "Noto Serif SC", Georgia, serif;
+    --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #dfe2db; display: grid; place-items: center; min-height: 100vh; font-family: var(--sans); }
+  .screen { width: 390px; height: 844px; background: var(--paper); position: relative; overflow: hidden; display: flex; flex-direction: column; }
+
+  header { display: flex; align-items: baseline; justify-content: space-between; padding: 20px 20px 10px; border-bottom: 3px double var(--ink); margin: 0 20px; padding-left: 0; padding-right: 0; }
+  .logo { font-family: var(--serif); font-size: 17px; font-weight: 600; letter-spacing: .34em; color: var(--ink); }
+  .hdr-right { display: flex; align-items: baseline; gap: 12px; font-size: 11px; color: var(--muted); }
+  .hdr-right b { font-weight: 500; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+  main { flex: 1; padding: 16px 20px 0; display: flex; flex-direction: column; }
+
+  .kicker { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 11px; letter-spacing: .12em; color: var(--muted); }
+  .kicker i { flex: 0 0 26px; height: 1px; background: var(--rule); }
+  .kicker b { color: var(--ink-soft); font-weight: 500; }
+  .kicker .open { color: var(--blue); letter-spacing: .08em; }
+
+  h1 { margin: 0; font-family: var(--serif); font-size: 33px; line-height: 1.16; font-weight: 600; letter-spacing: .01em; color: var(--ink); }
+  .deck { margin: 10px 0 0; font-family: var(--serif); font-size: 13px; line-height: 1.8; color: var(--ink-soft); max-width: 300px; }
+
+  .nums { display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px 0 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+  .nums > div { padding: 9px 0 8px; }
+  .nums > div + div { border-left: 1px solid var(--rule); padding-left: 12px; }
+  .nums b { font-family: var(--serif); font-size: 22px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .nums .blue { color: var(--blue); }
+  .nums span { display: block; margin-top: 1px; font-size: 10px; color: var(--muted); letter-spacing: .04em; }
+
+  figure { margin: 14px 0 0; }
+  figure img { display: block; width: 100%; height: 158px; object-fit: cover; object-position: center 22%; filter: grayscale(1) contrast(1.06); border: 1px solid var(--ink); }
+  figcaption { display: flex; justify-content: space-between; margin-top: 6px; font-size: 10px; color: var(--muted); letter-spacing: .04em; }
+
+  .why { display: flex; list-style: none; margin: 12px 0 0; padding: 0; border-bottom: 1px solid var(--rule); }
+  .why li { flex: 1; padding: 0 0 8px; font-size: 12px; color: var(--ink-soft); }
+  .why li + li { border-left: 1px solid var(--rule); padding-left: 12px; margin-left: 12px; }
+
+  .actions { display: flex; align-items: center; gap: 20px; margin-top: 14px; }
+  .cta { width: 128px; height: 46px; border: 0; border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--serif); font-size: 16px; letter-spacing: .12em; cursor: pointer; }
+  .link { font-family: var(--serif); font-size: 13px; color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--ink-soft); padding-bottom: 2px; }
+
+  .taste { margin-top: 16px; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+  .taste b { color: var(--ink-soft); font-weight: 500; }
+  .taste a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--rule); padding-bottom: 1px; }
+  .taste a.on { color: var(--blue); border-color: var(--blue); }
+  .taste em { font-style: normal; margin: 0 8px; color: var(--rule); }
+
+  .rank { margin-top: 14px; }
+  .rank h2 { display: flex; justify-content: space-between; margin: 0 0 4px; font-size: 11px; font-weight: 500; letter-spacing: .12em; color: var(--muted); border-bottom: 1px solid var(--ink); padding-bottom: 6px; }
+  .rank h2 span { letter-spacing: .02em; }
+  .rank ol { list-style: none; margin: 0; padding: 0; }
+  .rank li { display: grid; grid-template-columns: 20px 1fr auto; align-items: baseline; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+  .rank li i { font-family: var(--serif); font-style: normal; font-size: 15px; color: var(--blue); }
+  .rank .dish { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .rank .dish b { font-family: var(--serif); font-size: 15px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .rank .dish span { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rank li em { font-style: normal; font-family: var(--serif); font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  nav { display: flex; gap: 26px; align-items: center; padding: 0 20px; height: 54px; border-top: 1px solid var(--ink); margin-top: auto; font-size: 12px; color: var(--muted); letter-spacing: .08em; }
+  nav .on { color: var(--ink); border-bottom: 2px solid var(--blue); padding-bottom: 3px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <header>
+    <div class="logo">吃什么</div>
+    <div class="hdr-right"><span>东区食堂 · 一楼</span><b>12:10</b></div>
+  </header>
+
+  <main>
+    <p class="kicker"><b>今日午餐</b><i></i>窗口 16 · 17<i></i><span class="open">营业中</span></p>
+    <h1>招牌鲜肉<br>小笼包</h1>
+    <p class="deck">皮薄、现包，七点开门；一笼六个，不辣，两个人分刚好。</p>
+
+    <div class="nums">
+      <div><b class="blue">2.9</b><span>加权分 / 4</span></div>
+      <div><b>¥6</b><span>每笼</span></div>
+      <div><b>7</b><span>人评过</span></div>
+    </div>
+
+    <figure>
+      <img src="../../../food-map/map-assets/15.jpg" alt="可晨包子门头">
+      <figcaption><span>可晨包子 · 南侧档口</span><span>12:10 午市</span></figcaption>
+    </figure>
+
+    <ul class="why"><li>现包现蒸</li><li>7:00 开门</li><li>不辣</li></ul>
+
+    <div class="actions">
+      <button class="cta">换一个</button>
+      <a class="link" href="#">看看菜单</a>
+    </div>
+
+    <p class="taste"><b>按口味找：</b><a class="on" href="#">想吃辣</a><em>/</em><a href="#">想吃面</a><em>/</em><a href="#">清淡点</a></p>
+
+    <section class="rank">
+      <h2><span>菜品榜</span><span>今天 · 午餐</span></h2>
+      <ol>
+        <li><i>1</i><div class="dish"><b>热干面</b><span>冯妈妈热干面</span></div><em>2.9</em></li>
+        <li><i>2</i><div class="dish"><b>招牌红烧肉</b><span>大伙餐</span></div><em>2.9</em></li>
+      </ol>
+    </section>
+  </main>
+
+  <nav><span class="on">吃什么</span><span>地图</span><span>我的</span></nav>
+</div>
+</body>
+</html>

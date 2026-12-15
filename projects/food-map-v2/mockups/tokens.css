@@ -1,0 +1,103 @@
+/* tokens.css — DESIGN.md 的可执行版本（与 DESIGN.md 第 2/4 节一致） */
+:root {
+  --brand-700: #004585;
+  --brand-600: #025394;
+  --brand-500: #1c6eae;
+  --brand-100: #d2e7f4;
+  --brand-50: #eef6fb;
+  --gold-600: #b29358;
+  --gold-50: #f7f1e3;
+
+  --ink: #16212b;
+  --text: #3d4b58;
+  --muted: #7a8793;
+  --line: #e3e8ee;
+  --surface: #ffffff;
+  --canvas: #f5f7f9;
+
+  --rate4-bg: #e8f3ea;
+  --rate4-fg: #1f6b3f;
+  --rate3-bg: #fdf3e3;
+  --rate3-fg: #8a5a12;
+  --rate2-bg: #eef1f4;
+  --rate2-fg: #5b6b78;
+  --rate1-bg: #fbeceb;
+  --rate1-fg: #9c3d33;
+
+  --map-floor: #f2f5f0;
+  --map-wall: #c9d3ca;
+  --map-counter: #fbf8ef;
+  --map-counter-line: #e6e0cf;
+  --map-table: #e3ebe2;
+  --map-door: #b29358;
+  --map-label: #56645c;
+
+  --shadow-sm: 0 1px 2px rgb(16 24 32 / .06);
+  --shadow-md: 0 8px 24px rgb(16 24 32 / .10);
+  --shadow-sheet: 0 -8px 32px rgb(16 24 32 / .14);
+
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-15: 15px;
+  --fs-17: 17px;
+  --fs-20: 20px;
+  --fs-24: 24px;
+  --fs-32: 32px;
+
+  --r-card: 12px;
+  --r-hero: 16px;
+  --r-sheet: 20px;
+
+  --ease: cubic-bezier(.2, .7, .3, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-family: -apple-system, "SF Pro Text", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+.screen {
+  position: relative;
+  width: 390px;
+  height: 844px;
+  overflow: hidden;
+  background: var(--canvas);
+  display: flex;
+  flex-direction: column;
+}
+
+.btn {
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  font: 600 var(--fs-15)/1 inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+.btn-primary { background: var(--brand-600); color: #fff; }
+.btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--line); }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.chip.gold { background: var(--gold-50); color: var(--gold-600); }
+
+.muted { color: var(--muted); }

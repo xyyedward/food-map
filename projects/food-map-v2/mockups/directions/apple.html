@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>方向 C · iOS 系统级（Apple UI）</title>
+<style>
+  /* Direction C — “iOS 原生感”: 系统分组背景 + 大标题 + 毛玻璃 tab。
+     语言按 Apple HIG 组织，语义色沿用 DESIGN.md：品牌蓝 = tint，评分四档 = 底色+字色。 */
+  :root {
+    --sys-bg: #f2f2f7;         /* systemGroupedBackground */
+    --card: #ffffff;
+    --label: #000000;
+    --label-2: #6c6c70;       /* secondaryLabel，5.2:1 on white */
+    --label-3: rgb(60 60 67 / .38);   /* tertiaryLabel */
+    --sep: rgb(60 60 67 / .22);
+    --tint: #025394;           /* brand-600 */
+    --tint-soft: rgb(2 83 148 / .09);
+    --green: #248a3d;          /* iOS systemGreen (light) */
+    --tier3-bg: #fdf3e3;
+    --tier3-fg: #8a5a12;
+    --fill-3: rgb(118 118 128 / .12); /* tertiarySystemFill */
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #d9d9de; display: grid; place-items: center; min-height: 100vh; font-family: var(--sans); }
+
+  .screen { width: 390px; height: 844px; background: var(--sys-bg); position: relative; overflow: hidden; color: var(--label); }
+
+  /* ---------- 状态栏 ---------- */
+  .status { position: absolute; inset: 0 0 auto; height: 54px; z-index: 30; }
+  .status .time { position: absolute; left: 31px; top: 17px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .status .sys { position: absolute; right: 24px; top: 19px; display: flex; align-items: center; gap: 6px; }
+  .status svg { display: block; }
+  .island { position: absolute; left: 50%; top: 9px; width: 122px; height: 34px; margin-left: -61px; border-radius: 20px; background: #000; }
+
+  /* ---------- 大标题 ---------- */
+  .nav { position: relative; padding: 51px 16px 2px; display: flex; align-items: flex-start; }
+  .nav h1 { margin: 0; font-size: 32px; line-height: 40px; font-weight: 600; letter-spacing: -.02em; }
+  .nav .sub { margin: 1px 0 0; font-size: 13px; line-height: 18px; color: var(--label-2); }
+  .avatar { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--fill-3); display: grid; place-items: center; color: var(--label-2); }
+
+  /* ---------- 分组小标题 ---------- */
+  .glabel { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; margin: 18px 0 8px; font-size: 13px; font-weight: 500; color: #6c6c70; }
+  .glabel .all { color: var(--tint); font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 2px; }
+
+  /* ---------- 推荐卡 ---------- */
+  .hero { margin: 0 16px; background: var(--card); border-radius: 16px; }
+  .hero .media { position: relative; margin: 10px 10px 0; height: 150px; border-radius: 11px; overflow: hidden; }
+  .hero .media img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; display: block; }
+  .live { position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px; background: rgb(255 255 255 / .82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 12px; font-weight: 600; color: #1b6b33; }
+  .live i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+  .hero .body { padding: 12px 16px 14px; }
+  .hero h2 { margin: 0; font-size: 20px; line-height: 25px; font-weight: 600; letter-spacing: -.01em; }
+  .meta { display: flex; align-items: baseline; gap: 7px; margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--label-2); }
+  .meta .score { font-size: 17px; font-weight: 600; color: var(--label); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .meta .tier { align-self: center; height: 20px; padding: 0 7px; border-radius: 6px; background: var(--tier3-bg); color: var(--tier3-fg); font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; }
+  .meta .tail { margin-left: auto; display: inline-flex; align-items: baseline; gap: 7px; }
+  .meta .tail i { width: 2px; height: 2px; border-radius: 50%; background: var(--label-3); align-self: center; }
+  .why { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--label-2); }
+
+  .actions { display: flex; gap: 10px; margin-top: 12px; }
+  .btn { flex: 1; height: 46px; border-radius: 12px; border: 0; font-family: var(--sans); font-size: 16px; font-weight: 600; letter-spacing: .01em; }
+  .btn.primary { background: var(--tint); color: #fff; }
+  .btn.secondary { background: var(--tint-soft); color: var(--tint); }
+
+  /* ---------- 口味 chips ---------- */
+  .chips { display: flex; gap: 8px; padding: 0 16px; overflow: hidden; }
+  .chip { flex: 0 0 auto; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgb(60 60 67 / .16); background: var(--card); color: var(--label); font-size: 15px; display: inline-flex; align-items: center; }
+  .chip.on { background: var(--tint); border-color: transparent; color: #fff; font-weight: 500; }
+
+  /* ---------- 榜单 ---------- */
+  .list { margin: 0 16px; background: var(--card); border-radius: 12px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 11px 16px; text-decoration: none; color: inherit; position: relative; }
+  .row + .row::before { content: ""; position: absolute; left: 52px; right: 0; top: 0; height: 1px; background: var(--sep); }
+  .rank { width: 12px; font-size: 15px; font-weight: 500; color: var(--label-2); font-variant-numeric: tabular-nums; }
+  .rowtext { min-width: 0; display: flex; flex-direction: column; gap: 1px; flex: 1; }
+  .rowtext b { font-size: 17px; line-height: 22px; font-weight: 400; letter-spacing: -.01em; }
+  .rowtext small { font-size: 13px; line-height: 16px; color: var(--label-2); }
+  .pill { height: 22px; padding: 0 8px; border-radius: 6px; background: var(--tier3-bg); color: var(--tier3-fg); font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; font-variant-numeric: tabular-nums; }
+  .chev { color: var(--label-3); margin-right: -2px; }
+
+  /* ---------- 底部 tab ---------- */
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 83px; padding: 8px 34px 0; display: flex; justify-content: space-between; background: rgb(249 249 249 / .86); backdrop-filter: blur(24px) saturate(1.8); -webkit-backdrop-filter: blur(24px) saturate(1.8); z-index: 20; }
+  .tabbar::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: rgb(60 60 67 / .18); }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 72px; font-size: 10px; font-weight: 500; color: #8e8e93; padding-top: 2px; }
+  .tab.on { color: var(--tint); }
+  .tab svg { width: 26px; height: 26px; }
+  .home-bar { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #000; opacity: .9; z-index: 25; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="status">
+    <span class="time">12:10</span>
+    <div class="sys">
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="#000"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".35"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="#000"><path d="M8 2.6c2.2 0 4.2.8 5.7 2.2l1.4-1.4C13.1 1.6 10.7.7 8 .7S2.9 1.6.9 3.4l1.4 1.4C3.8 3.4 5.8 2.6 8 2.6z"/><path d="M8 6.2c1.3 0 2.5.5 3.4 1.3l1.4-1.4C11.5 4.9 9.8 4.3 8 4.3s-3.5.6-4.8 1.8l1.4 1.4C5.5 6.7 6.7 6.2 8 6.2z"/><circle cx="8" cy="10" r="1.6"/></svg>
+      <svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.6" fill="none" stroke="#000" stroke-opacity=".4"/><rect x="2" y="2" width="17" height="9" rx="2.2" fill="#000"/><path d="M24.5 4.4v4.2c.7-.2 1.3-.9 1.3-2.1s-.6-1.9-1.3-2.1z" fill="#000" fill-opacity=".45"/></svg>
+    </div>
+    <div class="island"></div>
+  </div>
+
+  <header class="nav">
+    <div>
+      <h1>吃什么</h1>
+      <p class="sub">东区食堂一楼 · 12:10 午市</p>
+    </div>
+    <button class="avatar" aria-label="我的">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8.2" r="3.4"/><path d="M5.6 20c1.3-3.2 3.7-4.8 6.4-4.8s5.1 1.6 6.4 4.8"/></svg>
+    </button>
+  </header>
+
+  <div class="glabel">今日推荐</div>
+
+  <article class="hero">
+    <div class="media">
+      <img src="../../../food-map/map-assets/15.jpg" alt="可晨包子门头">
+      <span class="live"><i></i>营业中</span>
+    </div>
+    <div class="body">
+      <h2>招牌鲜肉小笼包</h2>
+      <div class="meta">
+        <span class="score">2.9</span>
+        <span>/ 4</span>
+        <span class="tier">还行</span>
+        <span class="tail"><span>7 人评过</span><i></i><span>¥6</span></span>
+      </div>
+      <p class="why">现包现蒸 · 7:00 开门 · 不辣</p>
+      <div class="actions">
+        <button class="btn primary">换一个</button>
+        <button class="btn secondary">看看菜单</button>
+      </div>
+    </div>
+  </article>
+
+  <div class="glabel">按口味挑</div>
+  <div class="chips">
+    <span class="chip on">想吃辣</span>
+    <span class="chip">想吃面</span>
+    <span class="chip">来点辣的</span>
+    <span class="chip">清淡点</span>
+  </div>
+
+  <div class="glabel">菜品榜 <a class="all" href="#">全部
+    <svg class="chev" width="7" height="11" viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1l4 4.5-4 4.5"/></svg>
+  </a></div>
+
+  <div class="list">
+    <a class="row" href="#">
+      <span class="rank">1</span>
+      <span class="rowtext"><b>热干面</b><small>冯妈妈热干面</small></span>
+      <span class="pill">2.9 / 4</span>
+      <svg class="chev" width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5l4 4.5-4 4.5"/></svg>
+    </a>
+    <a class="row" href="#">
+      <span class="rank">2</span>
+      <span class="rowtext"><b>招牌红烧肉</b><small>大伙餐</small></span>
+      <span class="pill">2.9 / 4</span>
+      <svg class="chev" width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5l4 4.5-4 4.5"/></svg>
+    </a>
+  </div>
+
+  <nav class="tabbar">
+    <div class="tab on">
+      <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h18"/><path d="M6.5 12c0 3.9 2.8 7 6.5 7s6.5-3.1 6.5-7"/><path d="M10 7.5c.8-1 2.2-1 3 0 .8 1 2.2 1 3 0"/></svg>
+      吃什么
+    </div>
+    <div class="tab">
+      <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 22s-7.4-5.9-7.4-11.4a7.4 7.4 0 1 1 14.8 0C20.4 16.1 13 22 13 22z"/><circle cx="13" cy="10.4" r="2.6"/></svg>
+      地图
+    </div>
+    <div class="tab">
+      <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="9" r="3.6"/><path d="M5.8 21.6c1.4-3.5 4-5.2 7.2-5.2s5.8 1.7 7.2 5.2"/></svg>
+      我的
+    </div>
+  </nav>
+
+  <div class="home-bar"></div>
+</div>
+</body>
+</html>

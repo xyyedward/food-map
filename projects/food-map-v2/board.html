@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>v2 demo · 六屏</title>
+<style>
+  :root { --brand: #025394; --ink: #14181a; --muted: #6c7378; --line: #dfe6ea; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef2f6; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--ink); }
+  .board { width: 1440px; margin: 0 auto; padding: 56px 60px 40px; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
+  .kicker { margin: 0 0 10px; font-size: 12px; letter-spacing: .34em; color: var(--brand); font-weight: 600; }
+  h1 { margin: 0; font-size: 44px; line-height: 1.15; letter-spacing: -.02em; }
+  .lede { max-width: 460px; margin: 0; font-size: 14px; line-height: 1.8; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px 22px; margin-top: 44px; }
+  figure { margin: 0; background: #fff; border-radius: 18px; padding: 18px 18px 16px; box-shadow: 0 2px 18px rgb(16 24 32 / .06); }
+  .shot { border-radius: 26px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
+  .shot img { display: block; width: 100%; height: auto; }
+  figcaption { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
+  figcaption b { font-size: 16px; letter-spacing: .01em; }
+  figcaption span { font-size: 12px; color: var(--muted); }
+  .num { font-family: Georgia, serif; font-size: 12px; color: var(--brand); font-style: italic; }
+  footer { display: flex; align-items: center; justify-content: space-between; margin-top: 34px; font-size: 12px; color: var(--muted); }
+  footer code { font-family: "Cascadia Mono", Consolas, monospace; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; color: #3f4a52; }
+</style>
+</head>
+<body>
+<div class="board">
+  <header>
+    <div>
+      <p class="kicker">FOOD MAP · V2 DEMO</p>
+      <h1>八屏可点 demo</h1>
+    </div>
+    <p class="lede">方向 C「iOS 系统级」落地版：一次决策的首屏、可打分的菜品详情、按菜品排的榜单、可滚动的点位地图、评价即收藏且支持按地区/地图标注的「我的地图」，外加首次引导。数据来自东区食堂一楼真实菜单。</p>
+  </header>
+
+  <div class="grid">
+    <figure>
+      <div class="shot"><img src="screenshots/board/home.png" alt="首屏"></div>
+      <figcaption><span class="num">01</span><b>首屏</b><span>一次决策 · 换一个 · 口味快捷</span></figcaption>
+    </figure>
+    <figure>
+      <div class="shot"><img src="screenshots/board/dish.png" alt="菜品详情"></div>
+      <figcaption><span class="num">02</span><b>菜品详情</b><span>加权分 · 四档占比 · 一句话评价</span></figcaption>
+    </figure>
+    <figure>
+      <div class="shot"><img src="screenshots/board/rank.png" alt="排行榜"></div>
+      <figcaption><span class="num">03</span><b>菜品榜</b><span>按菜品排 · ≥2 条才上榜</span></figcaption>
+    </figure>
+    <figure>
+      <div class="shot"><img src="screenshots/board/map.png" alt="点位地图"></div>
+      <figcaption><span class="num">04</span><b>点位地图</b><span>可滚动 · 底栏常驻 · 卡片定位</span></figcaption>
+    </figure>
+    <figure>
+      <div class="shot"><img src="screenshots/board/mine.png" alt="我的地图"></div>
+      <figcaption><span class="num">05</span><b>我的地图</b><span>评价即收藏 · 按时间</span></figcaption>
+    </figure>
+    <figure>
+      <div class="shot"><img src="screenshots/mine-region.png" alt="我的地图·按地区"></div>
+      <figcaption><span class="num">06</span><b>按地区</b><span>北侧 / 西侧品牌 / 东侧档口</span></figcaption>
+    </figure>
+    <figure>
+      <div class="shot"><img src="screenshots/mine-map.png" alt="我的地图·地图模式"></div>
+      <figcaption><span class="num">07</span><b>地图模式</b><span>点亮评过的档口 · 为分享打底</span></figcaption>
+    </figure>
+    <figure>
+      <div class="shot"><img src="screenshots/board/onboarding.png" alt="引导"></div>
+      <figcaption><span class="num">08</span><b>首次引导</b><span>三必填 · 其余可后补</span></figcaption>
+    </figure>
+  </div>
+
+  <footer>
+    <span>390 × 844 · Chrome headless · 所有页面 console / 请求错误为空</span>
+    <code>http://127.0.0.1:5174/projects/food-map-v2/app/index.html?demo=1</code>
+  </footer>
+</div>
+</body>
+</html>

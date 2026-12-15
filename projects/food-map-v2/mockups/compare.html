@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>吃什么 · V2 视觉稿对比</title>
+<style>
+  :root {
+    --brand-700: #003a6e; --brand-600: #025394; --brand-50: #eef6fb;
+    --ink: #16212b; --text: #3d4b58; --muted: #7a8793; --line: #e3e8ee;
+    --canvas: #f2f5f8;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background:
+      radial-gradient(900px 420px at 12% -6%, #e2edf6 0%, transparent 62%),
+      radial-gradient(760px 400px at 96% 4%, #e9f1e6 0%, transparent 58%),
+      var(--canvas);
+    color: var(--ink); -webkit-font-smoothing: antialiased;
+  }
+  .page { width: 1440px; margin: 0 auto; padding: 46px 56px 40px; }
+
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .16em; color: var(--brand-600); font-weight: 600; }
+  .eyebrow::before { content: ""; width: 18px; height: 2px; background: var(--brand-600); border-radius: 2px; }
+  h1 { margin: 12px 0 0; font-size: 30px; line-height: 1.2; letter-spacing: -.01em; }
+  .sub { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+
+  .grid { display: grid; grid-template-columns: 648px 1fr; gap: 36px; margin-top: 34px; align-items: start; }
+
+  .panel { background: #fff; border-radius: 20px; padding: 18px; box-shadow: 0 10px 34px rgb(16 24 32 / .08), 0 1px 0 rgb(16 24 32 / .03); }
+  .cap { display: flex; align-items: center; justify-content: space-between; margin: 2px 4px 14px; }
+  .cap .t { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .cap .t small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 8px; }
+  .badge { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 4px 10px; }
+  .badge.now { background: #eef1f4; color: #5b6b78; }
+  .badge.new { background: var(--brand-50); color: var(--brand-600); }
+
+  .old img { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--line); }
+  .old .note { margin: 12px 4px 2px; font-size: 12px; color: var(--muted); }
+
+  .new .phones { display: flex; justify-content: center; gap: 20px; }
+  .phone { width: 284px; }
+  .phone img { display: block; width: 284px; border-radius: 28px; border: 1px solid #d8e2ea; box-shadow: 0 14px 30px rgb(16 24 32 / .16); background: #fff; }
+  .ph-lab { display: flex; align-items: baseline; justify-content: space-between; margin: 12px 6px 0; }
+  .ph-lab b { font-size: 13px; font-weight: 600; }
+  .ph-lab span { font-size: 11px; color: var(--muted); }
+
+  .points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 34px; background: #fff; border-radius: 18px; box-shadow: 0 8px 26px rgb(16 24 32 / .06); overflow: hidden; }
+  .pt { padding: 20px 24px; }
+  .pt + .pt { border-left: 1px solid var(--line); }
+  .pt b { display: block; font-size: 13px; font-weight: 600; }
+  .pt b i { font-style: normal; color: var(--brand-600); margin-right: 8px; }
+  .pt p { margin: 7px 0 0; font-size: 12px; line-height: 1.65; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="eyebrow">FOOD MAP · V2 视觉稿</div>
+  <h1>同一份数据，两种画法</h1>
+  <p class="sub">左：v1 桌面原型（已能点） · 右：v2 移动稿，首屏回答「吃什么」，地图只负责「在哪」。Token 定义见 DESIGN.md。</p>
+
+  <div class="grid">
+    <section class="panel old">
+      <div class="cap">
+        <div class="t">V1 · 桌面网页原型<small>1440 宽 · 20 个档口铺满地图</small></div>
+        <span class="badge now">现在</span>
+      </div>
+      <img src="old-v1.png" alt="v1 原型截图">
+      <p class="note">信息全压在地图上：档口卡片、评分气泡、门头缩略图同时出现，首屏没有回答「今天吃什么」。</p>
+    </section>
+
+    <section class="panel new">
+      <div class="cap">
+        <div class="t">V2 · 移动优先<small>390 宽 · 两屏分工</small></div>
+        <span class="badge new">新稿</span>
+      </div>
+      <div class="phones">
+        <div class="phone">
+          <img src="home.png" alt="v2 首屏">
+          <div class="ph-lab"><b>首屏</b><span>先给答案</span></div>
+        </div>
+        <div class="phone">
+          <img src="map.png" alt="v2 点位地图">
+          <div class="ph-lab"><b>点位地图</b><span>再给位置</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="points">
+    <div class="pt"><b><i>01</i>首屏 = 一次决策</b><p>一张推荐卡 + 换一个 + 看看菜单，口味快捷入口只做辅助，不让用户先选一堆条件。</p></div>
+    <div class="pt"><b><i>02</i>地图 = 只放点位</b><p>档口信息下沉到底部卡片，地图上只保留位置、评分色阶和「现在几点」的营业状态。</p></div>
+    <div class="pt"><b><i>03</i>配色 = 评分即色阶</b><p>同一套品牌蓝由浅到深对应 2.1 → 2.9 的加权分，不另造一套彩色；选中档口用金棕点一下，其余交给留白。</p></div>
+  </div>
+</div>
+</body>
+</html>

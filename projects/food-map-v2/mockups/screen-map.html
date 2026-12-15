@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>地图 · 点位地图</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .screen { background: var(--canvas); }
+  .app-header {
+    position: relative; z-index: 5; display: flex; align-items: center; gap: 10px;
+    height: 56px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line);
+  }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 10px; border: 0; background: transparent;
+    display: grid; place-items: center; color: var(--ink); cursor: pointer;
+  }
+  .app-header h1 { margin: 0; font-size: var(--fs-17); font-weight: 600; color: var(--ink); }
+  .status {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 5px;
+    height: 26px; padding: 0 9px; border-radius: 999px;
+    background: var(--rate4-bg); color: var(--rate4-fg); font-size: var(--fs-12); font-weight: 500;
+  }
+  .status i { width: 6px; height: 6px; border-radius: 50%; background: #2f9e63; }
+
+  .map { position: absolute; left: 0; right: 0; top: 56px; bottom: 252px; overflow: hidden; }
+  .plan {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(120% 80% at 50% 0%, rgb(2 83 148 / .04), transparent 60%),
+      var(--map-floor);
+  }
+  .hall { position: absolute; inset: 4% 2% 10% 2%; border: 2px solid var(--map-wall); border-radius: 16px; background: linear-gradient(180deg, rgb(255 255 255 / .28), transparent 62%); }
+  .aisle { position: absolute; left: 7%; right: 7%; top: 23%; height: 2px; background: repeating-linear-gradient(90deg, #dfdfd2 0 8px, transparent 8px 18px); }
+  .sect-label { position: absolute; font-size: var(--fs-11); color: var(--map-label); letter-spacing: .1em; }
+
+  .counter { position: absolute; background: var(--map-counter); border: 1px solid var(--map-counter-line); border-radius: 6px; }
+  .c-top { left: 20%; top: 4%; width: 77%; height: 16%; }
+  .c-recycle { left: 2.5%; top: 5%; width: 14%; height: 9%; background: transparent; border: 1px dashed var(--map-wall); display: grid; place-items: center; font-size: var(--fs-11); color: var(--map-label); }
+  .c-recycle-r { left: 93.6%; top: 24%; width: 4.2%; height: 16%; writing-mode: vertical-rl; display: grid; place-items: center; font-size: var(--fs-11); color: var(--map-label); background: transparent; border: 1px dashed var(--map-wall); }
+
+  .blk { position: absolute; background: var(--map-counter); border: 1px solid var(--map-counter-line); border-radius: 8px; }
+  .b-zl   { left: 2%;   top: 61%;  width: 14%;  height: 20%; }
+  .b-wzf  { left: 16%;  top: 61%;  width: 12.5%;height: 20%; }
+  .b-kudi { left: 28.5%;top: 61%;  width: 14.5%;height: 20%; }
+  .b-cake { left: 2%;   top: 83%;  width: 27%;  height: 14%; }
+  .b-s19  { left: 70%;  top: 60.5%;width: 12.5%;height: 16%; }
+  .b-s18  { left: 83%;  top: 60.5%;width: 15%;  height: 16%; }
+  .b-staff{ left: 78%;  top: 79%;  width: 20%;  height: 4.4%; background: transparent; border: 1px dashed var(--map-wall); display: grid; place-items: center; font-size: var(--fs-11); color: var(--map-label); }
+  .b-tea  { left: 70%;  top: 85%;  width: 28%;  height: 13%; }
+
+  .table { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: var(--map-table); border: 1px solid #cdd9cd; }
+
+  .door { position: absolute; background: var(--map-door); border-radius: 2px; }
+  .d-left  { left: 2.2%; top: 43%; width: 6px; height: 20%; }
+  .d-right { right: 2.2%; top: 44%; width: 6px; height: 20%; }
+  .d-main  { left: 44%; bottom: 7.5%; width: 16%; height: 6px; }
+  .door-label { position: absolute; font-size: var(--fs-11); color: var(--map-label); }
+  .l-left  { left: 4.2%; top: 63.5%; }
+  .l-right { right: 4.2%; top: 64.5%; }
+  .l-main  { left: 47%; bottom: 2.2%; }
+  .in-arrow { position: absolute; left: 50%; bottom: 12.5%; transform: translateX(-50%); font-size: 13px; color: var(--map-door); line-height: 1; }
+
+  .dot {
+    position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+    border: 2px solid #fff; box-shadow: 0 1px 4px rgb(16 24 32 / .22); z-index: 3;
+  }
+  .dot.active { box-shadow: 0 0 0 4px rgb(2 83 148 / .18), 0 1px 6px rgb(16 24 32 / .28); z-index: 4; }
+  .dot-label {
+    position: absolute; z-index: 5; transform: translate(-50%, -100%);
+    background: var(--ink); color: #fff; font-size: var(--fs-11); font-weight: 500;
+    padding: 5px 8px; border-radius: 8px; white-space: nowrap;
+    box-shadow: var(--shadow-md);
+  }
+  .dot-label::after {
+    content: ""; position: absolute; left: 50%; bottom: -4px; width: 8px; height: 8px;
+    background: var(--ink); transform: translateX(-50%) rotate(45deg); border-radius: 1px;
+  }
+
+  .now-chip {
+    position: absolute; left: 12px; top: 12px; z-index: 6;
+    height: 28px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px;
+    background: rgb(255 255 255 / .94); border-radius: 999px; box-shadow: var(--shadow-sm);
+    font-size: var(--fs-12); color: var(--text);
+  }
+  .now-chip b { color: var(--brand-600); font-weight: 600; }
+
+  .zoom {
+    position: absolute; right: 12px; top: 42%; z-index: 6;
+    display: flex; flex-direction: column; background: var(--surface); border-radius: 10px;
+    box-shadow: var(--shadow-md); overflow: hidden;
+  }
+  .zoom button {
+    width: 38px; height: 38px; border: 0; background: transparent; font-size: 18px; color: var(--ink); cursor: pointer;
+  }
+  .zoom button + button { border-top: 1px solid var(--line); }
+
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 64px; height: 200px;
+    background: var(--surface); border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    box-shadow: var(--shadow-sheet); padding: 8px 0 0; z-index: 8;
+  }
+  .handle { width: 36px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 10px; }
+  .legend { display: flex; align-items: center; gap: 6px; padding: 0 16px; font-size: var(--fs-11); color: var(--muted); }
+  .legend .sw { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .legend .ramp { display: inline-flex; gap: 3px; align-items: center; }
+  .legend .sep { margin: 0 4px; color: var(--line); }
+
+  .cards { display: flex; gap: 10px; padding: 12px 16px 0; overflow: hidden; }
+  .stall-card {
+    flex: 0 0 226px; display: flex; gap: 10px; align-items: center;
+    padding: 10px; border-radius: var(--r-card); background: var(--canvas);
+    border: 1px solid transparent;
+  }
+  .stall-card.active { background: var(--surface); border-color: var(--brand-600); box-shadow: var(--shadow-sm); }
+  .thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #dfe6ea; }
+  .stall-card .info { min-width: 0; }
+  .stall-card b { display: block; font-size: var(--fs-13); font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .stall-card .line2 { margin-top: 3px; font-size: var(--fs-11); color: var(--muted); white-space: nowrap; }
+  .stall-card .line2 .score { color: var(--brand-600); font-weight: 600; }
+  .stall-card .line3 { margin-top: 5px; display: flex; gap: 4px; }
+  .mini-chip { height: 20px; padding: 0 7px; border-radius: 999px; background: var(--brand-50); color: var(--brand-700); font-size: 10px; display: inline-flex; align-items: center; }
+
+  .tabbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 64px;
+    background: var(--surface); border-top: 1px solid var(--line);
+    display: flex; align-items: center; padding: 0 40px 6px; z-index: 9;
+  }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: var(--fs-11); color: var(--muted); }
+  .tab.on { color: var(--brand-600); font-weight: 600; }
+  .tab svg { width: 22px; height: 22px; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <header class="app-header">
+    <button class="icon-btn" aria-label="返回">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1>东区食堂一楼</h1>
+    <span class="status"><i></i>5 家营业中</span>
+  </header>
+
+  <div class="map">
+    <div class="plan">
+      <div class="hall"></div>
+      <div class="aisle"></div>
+      <div class="sect-label" style="left:23%;top:21.5%">北侧窗口</div>
+      <div class="sect-label" style="left:50%;top:29.6%;transform:translateX(-50%)">就餐区</div>
+      <div class="sect-label" style="left:4%;top:57.5%">南部档口</div>
+      <div class="counter c-top"></div>
+      <div class="counter c-recycle">餐具回收</div>
+      <div class="counter c-recycle-r">餐具回收</div>
+
+      <div class="blk b-zl"></div>
+      <div class="blk b-wzf"></div>
+      <div class="blk b-kudi"></div>
+      <div class="blk b-cake"></div>
+      <div class="blk b-s19"></div>
+      <div class="blk b-s18"></div>
+      <div class="blk b-staff">教职工就餐区</div>
+      <div class="blk b-tea"></div>
+
+      <div class="table" style="left:47%;top:36.5%"></div>
+      <div class="table" style="left:56%;top:36.5%"></div>
+      <div class="table" style="left:65%;top:36.5%"></div>
+      <div class="table" style="left:51%;top:48%"></div>
+      <div class="table" style="left:62%;top:48%"></div>
+
+      <div class="door d-left"></div>
+      <div class="door d-right"></div>
+      <div class="door d-main"></div>
+      <div class="door-label l-left">左门</div>
+      <div class="door-label l-right">右门</div>
+      <div class="in-arrow">↓</div>
+      <div class="door-label l-main">大门 · 主入口</div>
+
+      <!-- 北侧 13 个窗口 -->
+      <div class="dot" style="left:23%;top:12%;background:#9db0c0"></div>
+      <div class="dot" style="left:28.7%;top:12%;background:#c9d4dd"></div>
+      <div class="dot" style="left:34.4%;top:12%;background:#9db0c0"></div>
+      <div class="dot" style="left:40.1%;top:12%;background:#3f7fae"></div>
+      <div class="dot" style="left:45.8%;top:12%;background:#9db0c0"></div>
+      <div class="dot" style="left:51.5%;top:12%;background:#3f7fae"></div>
+      <div class="dot" style="left:57.2%;top:12%;background:#c9d4dd"></div>
+      <div class="dot" style="left:62.9%;top:12%;background:#3f7fae"></div>
+      <div class="dot" style="left:68.6%;top:12%;background:#9db0c0"></div>
+      <div class="dot" style="left:74.3%;top:12%;background:#c9d4dd"></div>
+      <div class="dot" style="left:80%;top:12%;background:#3f7fae"></div>
+      <div class="dot" style="left:85.7%;top:12%;background:#c9d4dd"></div>
+      <div class="dot active" style="left:91.4%;top:12%;background:#025394"></div>
+
+      <!-- 南侧与品牌档口 -->
+      <div class="dot" style="left:9%;top:71%;background:#9db0c0"></div>
+      <div class="dot" style="left:22%;top:71%;background:#c9d4dd"></div>
+      <div class="dot" style="left:35.5%;top:71%;background:#9db0c0"></div>
+      <div class="dot" style="left:15.5%;top:90%;background:#c9d4dd"></div>
+      <div class="dot" style="left:76%;top:68.5%;background:#c9d4dd"></div>
+      <div class="dot" style="left:90.5%;top:68.5%;background:#c9d4dd"></div>
+      <div class="dot" style="left:84%;top:91.5%;background:#c9d4dd"></div>
+
+      <div class="dot-label" style="left:91.4%;top:9.6%;">可晨包子 2.9</div>
+
+      <div class="now-chip">现在 <b>12:10</b> · 午餐高峰</div>
+      <div class="zoom">
+        <button aria-label="放大">+</button>
+        <button aria-label="缩小">−</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="sheet">
+    <div class="handle"></div>
+    <div class="legend">
+      <span>评分色阶</span>
+      <span class="ramp">
+        <i class="sw" style="background:#c9d4dd"></i>
+        <i class="sw" style="background:#9db0c0"></i>
+        <i class="sw" style="background:#3f7fae"></i>
+        <i class="sw" style="background:#025394"></i>
+      </span>
+      <span class="sep">·</span>
+      <span>由低到高</span>
+      <span class="sep">·</span>
+      <span>点卡片高亮档口</span>
+    </div>
+    <div class="cards">
+      <article class="stall-card active">
+        <img class="thumb" src="../../food-map/map-assets/15.jpg" alt="">
+        <div class="info">
+          <b>可晨包子</b>
+          <div class="line2"><span class="score">2.9</span> 加权分 · 7 条 · 营业中</div>
+          <div class="line3"><span class="mini-chip">小笼</span><span class="mini-chip">生煎</span></div>
+        </div>
+      </article>
+      <article class="stall-card">
+        <img class="thumb" src="../../food-map/map-assets/04.jpg" alt="">
+        <div class="info">
+          <b>湖南三鲜粉</b>
+          <div class="line2"><span class="score">2.2</span> 加权分 · 1 条 · 营业中</div>
+          <div class="line3"><span class="mini-chip">米粉</span><span class="mini-chip">卤味</span></div>
+        </div>
+      </article>
+      <article class="stall-card">
+        <img class="thumb" src="../../food-map/map-assets/19.jpg" alt="">
+        <div class="info">
+          <b>张亮麻辣烫</b>
+          <div class="line2"><span class="score">2.1</span> 加权分 · 2 条 · 营业中</div>
+          <div class="line3"><span class="mini-chip">自选</span><span class="mini-chip">称重</span></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <nav class="tabbar">
+    <div class="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11M6 11v7m12-7v7"/><path d="M8 14h.01M16 14h.01"/></svg>
+      吃什么
+    </div>
+    <div class="tab on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.4-7-11a7 7 0 1 1 14 0c0 5.6-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+      地图
+    </div>
+    <div class="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.4-3.4 4-5 7-5s5.6 1.6 7 5"/></svg>
+      我的
+    </div>
+  </nav>
+</div>
+</body>
+</html>

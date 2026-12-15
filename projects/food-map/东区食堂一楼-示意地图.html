@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>东区食堂一楼 · 平面示意图 v0.2（按手绘草图排版）</title>
+<style>
+  :root{
+    --paper:#f6f1e6;
+    --paper2:#fffdf7;
+    --ink:#2b2622;
+    --ink2:#5a5148;
+    --muted:#8d8274;
+    --line:#dccfb8;
+    --red:#b23a2c;
+    --red-soft:#f0dcd6;
+    --green:#4a7259;
+    --gold:#c08a2e;
+    --shadow:0 1px 0 rgba(0,0,0,.05), 0 8px 22px -14px rgba(70,50,30,.45);
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    color:var(--ink);
+    background-color:var(--paper);
+    background-image:
+      radial-gradient(rgba(120,95,60,.10) 1px, transparent 1px),
+      radial-gradient(rgba(120,95,60,.05) 1px, transparent 1px);
+    background-size:26px 26px, 26px 26px;
+    background-position:0 0, 13px 13px;
+    font-family:"Kaiti SC","KaiTi","STKaiti","Songti SC","Noto Serif CJK SC",serif;
+    line-height:1.6;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:34px 22px 70px;}
+
+  /* ---------- 页头 ---------- */
+  header{position:relative;padding-bottom:18px;border-bottom:2px solid var(--ink);}
+  .kicker{
+    font-family:ui-sans-serif,system-ui,"Microsoft YaHei",sans-serif;
+    font-size:12px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase;
+  }
+  h1{
+    font-size:clamp(26px,4.4vw,44px);
+    line-height:1.15;margin:8px 0 6px;font-weight:700;letter-spacing:.03em;
+  }
+  h1 em{
+    font-style:normal;
+    background:linear-gradient(transparent 62%, var(--red-soft) 62%);
+    padding:0 .12em;
+  }
+  .sub{color:var(--ink2);font-size:15px;max-width:800px;}
+  .seal{
+    position:absolute;right:2px;top:0;width:74px;height:74px;
+    border:2.5px solid var(--red);border-radius:6px;color:var(--red);
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    font-size:14px;line-height:1.15;font-weight:700;letter-spacing:.06em;
+    transform:rotate(-6deg);opacity:.9;background:rgba(255,253,247,.5);
+  }
+  @media(max-width:640px){.seal{width:54px;height:54px;font-size:11px;}}
+
+  /* ---------- 统计条 ---------- */
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 8px;}
+  .chip{
+    display:flex;align-items:baseline;gap:6px;
+    background:var(--paper2);border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px;font-size:13px;color:var(--ink2);box-shadow:var(--shadow);
+  }
+  .chip b{font-family:ui-sans-serif,system-ui,"Microsoft YaHei",sans-serif;font-size:15px;color:var(--ink);}
+
+  /* ---------- 平面图 ---------- */
+  .map-block{margin:30px 0 6px;}
+  .sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px;}
+  .sec-head h2{font-size:21px;margin:0;letter-spacing:.04em;}
+  .sec-head .win-range{
+    font-family:ui-sans-serif,system-ui,"Microsoft YaHei",sans-serif;
+    font-size:12px;color:var(--red);border:1px solid var(--red);border-radius:4px;padding:1px 8px;
+  }
+  .sec-note{font-size:13.5px;color:var(--muted);margin:0 0 14px;}
+
+  .plan-wrap{
+    background:var(--paper2);border:1px solid var(--line);border-radius:12px;
+    padding:14px 14px 6px;box-shadow:var(--shadow);
+  }
+  .plan-wrap svg{width:100%;height:auto;display:block;}
+  .legend{
+    display:flex;gap:20px;flex-wrap:wrap;padding:10px 4px 12px;
+    font-family:ui-sans-serif,system-ui,"Microsoft YaHei",sans-serif;
+    font-size:11.5px;color:var(--muted);
+  }
+  .legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;}
+  .lg-num{background:var(--red);}
+  .lg-unk{background:transparent;border:1.5px dashed #b6a68e;}
+  .lg-route{background:none;border-top:2px dashed var(--gold);border-radius:0;height:0;vertical-align:2px;width:18px;}
+  .lg-door{border:1.5px solid var(--red);border-radius:50% 0 0 0;height:11px;width:11px;background:none;}
+
+  /* SVG 样式 */
+  .floor{fill:#fbf7ee;}
+  .wall{fill:none;stroke:#2b2622;stroke-width:3;}
+  .counter{fill:#f4ecdc;stroke:#6f6355;stroke-width:1.6;}
+  .counter.soft{fill:#f9f4e8;}
+  .counter.unk{fill:rgba(255,253,247,.55);stroke:#b6a68e;stroke-width:1.4;stroke-dasharray:6 5;}
+  .ctext{font-family:"Kaiti SC","KaiTi",serif;font-size:10px;fill:#2b2622;text-anchor:middle;dominant-baseline:middle;}
+  .ctext.s{font-size:9px;}
+  .ctext.xs{font-size:8px;fill:#7d7264;}
+  .ctext.price{font-size:7.5px;fill:#b98a3c;font-family:ui-sans-serif,system-ui,sans-serif;}
+  .ctext.zone{font-size:9px;fill:#8d8274;letter-spacing:.08em;}
+  .numcircle{fill:#b23a2c;}
+  .numlabel{fill:#fff;font-size:8.5px;text-anchor:middle;dominant-baseline:central;
+    font-family:ui-sans-serif,system-ui,sans-serif;font-weight:700;}
+  .route{fill:none;stroke:#c08a2e;stroke-width:2.2;stroke-dasharray:9 7;stroke-linecap:round;}
+  .doorarc{fill:none;stroke:#b23a2c;stroke-width:1.4;stroke-dasharray:3 3;}
+  .doorleaf{stroke:#b23a2c;stroke-width:1.6;}
+  .table{fill:none;stroke:#cbbfa9;stroke-width:1.3;}
+  .tabdot{fill:#cbbfa9;}
+  .doortext{fill:#b23a2c;font-size:8.5px;font-family:ui-sans-serif,system-ui,sans-serif;letter-spacing:.06em;}
+
+  /* ---------- 走法 / 判断 ---------- */
+  .two-col{display:grid;grid-template-columns:1fr 1.06fr;gap:20px;margin-top:30px;}
+  @media(max-width:860px){.two-col{grid-template-columns:1fr;}}
+  .panel{
+    background:var(--paper2);border:1px solid var(--line);border-radius:10px;
+    padding:18px 20px;box-shadow:var(--shadow);
+  }
+  .panel h3{margin:0 0 4px;font-size:17px;}
+  .panel .hint{font-size:12.5px;color:var(--muted);margin:0 0 12px;font-family:ui-sans-serif,system-ui,"Microsoft YaHei",sans-serif;}
+
+  .walk{list-style:none;counter-reset:w;margin:0;padding:0;}
+  .walk li{
+    position:relative;padding:7px 0 7px 28px;font-size:14px;color:var(--ink2);
+    border-bottom:1px dashed rgba(140,120,95,.25);
+  }
+  .walk li:last-child{border-bottom:0;}
+  .walk li::before{
+    counter-increment:w;content:counter(w);
+    position:absolute;left:0;top:9px;width:19px;height:19px;border-radius:50%;
+    background:var(--gold);color:#fff;font-size:10.5px;
+    display:flex;align-items:center;justify-content:center;
+    font-family:ui-sans-serif,system-ui,sans-serif;
+  }
+  .walk b{color:var(--ink);}
+
+  .calls{counter-reset:c;list-style:none;margin:0;padding:0;}
+  .calls li{
+    position:relative;padding:9px 0 9px 30px;font-size:13.8px;color:var(--ink2);
+    border-bottom:1px dashed rgba(140,120,95,.25);
+  }
+  .calls li:last-child{border-bottom:0;}
+  .calls li::before{
+    counter-increment:c;content:counter(c);
+    position:absolute;left:0;top:10px;width:19px;height:19px;border-radius:3px;
+    background:var(--red);color:#fff;font-size:10.5px;
+    display:flex;align-items:center;justify-content:center;
+    font-family:ui-sans-serif,system-ui,sans-serif;
+  }
+  .calls b{color:var(--ink);}
+  .calls .q{
+    display:block;margin-top:3px;font-size:12.5px;color:var(--green);
+  }
+
+  /* ---------- 档口卡 ---------- */
+  .cards-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:38px 0 4px;}
+  .cards-head h2{font-size:21px;margin:0;}
+  .row{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));
+    gap:12px;margin-top:14px;
+  }
+  .stall{
+    position:relative;background:var(--paper2);border:1px solid var(--line);border-radius:8px;
+    padding:8px 8px 10px;box-shadow:0 6px 16px -14px rgba(70,50,30,.6);
+    display:flex;flex-direction:column;transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .stall:hover{transform:translateY(-3px);box-shadow:0 12px 26px -16px rgba(70,50,30,.75);}
+  .stall:nth-child(3n){transform:rotate(-.35deg);}
+  .stall:nth-child(4n){transform:rotate(.4deg);}
+  .stall:nth-child(4n):hover{transform:translateY(-3px) rotate(0);}
+  .photo{position:relative;aspect-ratio:4/3;border-radius:5px;overflow:hidden;background:#e7e0d2;}
+  .photo img{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(1.12) contrast(1.03);}
+  .photo.crop-left img{object-position:left center;}
+  .noimg{
+    aspect-ratio:4/3;border-radius:5px;border:1.5px dashed #c3b5a0;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    font-family:ui-sans-serif,system-ui,"Microsoft YaHei",sans-serif;
+    font-size:10.5px;color:var(--muted);background:rgba(246,241,230,.6);line-height:1.5;
+  }
+  .photo::after{
+    content:"";position:absolute;inset:0;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.10), inset 0 -26px 26px -22px rgba(0,0,0,.5);
+    pointer-events:none;
+  }
+  .win{
+    position:absolute;left:6px;top:6px;z-index:2;
+    min-width:24px;height:24px;padding:0 4px;border-radius:4px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--red);color:#fff;
+    font-family:ui-sans-serif,system-ui,"Microsoft YaHei",sans-serif;
+    font-size:12.5px;font-weight:700;
+    box-shadow:0 2px 6px rgba(0,0,0,.28);
+  }
+  .win.est{background:transparent;border:1.5px dashed var(--red);color:var(--red);box-shadow:none;}
+  .win.na{background:#9a8f80;font-size:10.5px;}
+  .pos{
+    position:absolute;right:6px;top:8px;z-index:2;
+    font-family:ui-sans-serif,system-ui,"Microsoft YaHei",sans-serif;
+    font-size:9.5px;color:#fff;background:rgba(43,38,34,.6);
+    border-radius:3px;padding:1px 6px;letter-spacing:.04em;
+  }
+  .stall h3{font-size:15px;margin:8px 0 2px;line-height:1.3;letter-spacing:.02em;}
+  .tag{font-family:ui-sans-serif,system-ui,"Microsoft YaHei",sans-serif;
+    font-size:10.5px;color:var(--muted);margin:0 0 7px;letter-spacing:.04em;}
+  .price{list-style:none;margin:0;padding:0;font-size:12.5px;color:var(--ink2);}
+  .price li{display:flex;justify-content:space-between;gap:6px;padding:2px 0;
+    border-bottom:1px dotted rgba(140,120,95,.28);}
+  .price li:last-child{border-bottom:0;}
+  .price b{font-family:ui-sans-serif,system-ui,"Microsoft YaHei",sans-serif;
+    font-weight:600;color:var(--red);white-space:nowrap;font-size:12px;}
+  .badge{
+    margin-top:7px;align-self:flex-start;
+    font-family:ui-sans-serif,system-ui,"Microsoft YaHei",sans-serif;
+    font-size:10px;color:var(--gold);background:#fbf2dd;border:1px solid #e8d5a8;
+    border-radius:3px;padding:1px 6px;
+  }
+
+  /* ---------- 附录 ---------- */
+  .appendix{margin-top:38px;}
+  .appendix h2{font-size:20px;margin:0 0 4px;}
+  details{background:var(--paper2);border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow:hidden;}
+  details summary{cursor:pointer;padding:11px 16px;font-size:15px;list-style:none;
+    display:flex;justify-content:space-between;gap:10px;align-items:center;}
+  details summary::-webkit-details-marker{display:none;}
+  details summary::after{content:"＋";color:var(--muted);font-family:sans-serif;}
+  details[open] summary::after{content:"－";}
+  details summary .wnum{
+    font-family:ui-sans-serif,system-ui,sans-serif;font-size:11px;color:var(--red);
+    border:1px solid var(--red);border-radius:3px;padding:0 5px;margin-right:8px;
+  }
+  .ptable{width:100%;border-collapse:collapse;font-size:13px;}
+  .ptable td{padding:4px 16px;border-top:1px dotted rgba(140,120,95,.3);color:var(--ink2);}
+  .ptable td:last-child{text-align:right;color:var(--red);white-space:nowrap;
+    font-family:ui-sans-serif,system-ui,sans-serif;font-size:12.5px;}
+  .ptable tr:nth-child(even) td{background:rgba(230,220,200,.16);}
+
+  footer{
+    margin-top:40px;padding-top:16px;border-top:1px solid var(--line);
+    font-family:ui-sans-serif,system-ui,"Microsoft YaHei",sans-serif;
+    font-size:11.5px;color:var(--muted);line-height:1.8;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="kicker">Campus Food Map · Region 01 · v0.2</div>
+    <h1>东区食堂一楼 · <em>平面示意图</em></h1>
+    <p class="sub">
+      按手绘草图排版：顶墙一整排 ④—⑰（可晨包子占 16、17 两格），底墙正中是大门（主入口），左右各还有一个侧门。
+      右下角 ⑱⑲，左下角品牌档口，中间是就餐区。库迪、蛋糕店、奶茶店只标位置，不录菜单。
+    </p>
+    <div class="seal">东区<br>食堂<br>一楼</div>
+  </header>
+
+  <div class="stats">
+    <div class="chip">门头照 <b>19</b> 张</div>
+    <div class="chip">柜台 <b>20</b> 个</div>
+    <div class="chip">出入口 <b>3</b> 个</div>
+    <div class="chip">无价目 <b>3</b> 家</div>
+  </div>
+
+  <!-- ================= 平面图 ================= -->
+  <section class="map-block">
+    <div class="sec-head">
+      <h2>平面示意图</h2>
+      <span class="win-range">上北下南 · 非等比</span>
+    </div>
+    <p class="sec-note">
+      俯视图。粗线是墙，米色块是柜台，红色数字是窗口号，金色虚线是拍照顺序（也是逛的顺序）。
+      把鼠标放在顶排任意一格上，可以看到全名、价格区间和对应照片。
+    </p>
+
+    <div class="plan-wrap">
+      <svg viewBox="0 0 1000 610" role="img" aria-label="东区食堂一楼平面示意图">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#c08a3c"/>
+          </marker>
+        </defs>
+
+        <!-- 地面 -->
+        <rect class="floor" x="8" y="8" width="984" height="594" rx="3"/>
+        <rect class="wall" x="8" y="8" width="984" height="594" rx="3"/>
+
+        <!-- 左上 餐具回收 -->
+        <rect class="counter soft" x="28" y="28" width="160" height="92"/>
+        <text class="ctext" x="108" y="68">餐具</text>
+        <text class="ctext" x="108" y="84">回收</text>
+
+        <!-- 顶墙整排 4-17（脚本生成，可晨包子占 16、17 两格） -->
+        <g id="topRow"></g>
+
+        <!-- 右墙 餐具回收 -->
+        <rect class="counter soft" x="916" y="132" width="46" height="112"/>
+        <text class="ctext s" x="939" y="188" transform="rotate(-90 939 188)">餐具回收</text>
+
+        <!-- 左下 味子夫排 -->
+        <g>
+          <rect class="counter" x="12" y="396" width="266" height="100"/>
+          <line x1="203" y1="396" x2="203" y2="496" stroke="#6f6355" stroke-width="1.2"/>
+          <text class="ctext" x="106" y="440">张亮麻辣烫</text>
+          <text class="ctext xs" x="106" y="456">品牌 · 未拍价目</text>
+          <text class="ctext s" x="240" y="440">味子夫</text>
+          <text class="ctext xs" x="240" y="456">炸鸡汉堡</text>
+        </g>
+
+        <!-- 库迪 -->
+        <g>
+          <rect class="counter" x="280" y="396" width="134" height="100"/>
+          <text class="ctext" x="347" y="440">库迪咖啡</text>
+          <text class="ctext xs" x="347" y="456">小程序点单 · 无价目</text>
+        </g>
+
+        <!-- 左下 蛋糕店 -->
+        <g>
+          <rect class="counter soft" x="12" y="506" width="266" height="88"/>
+          <text class="ctext" x="145" y="542">蛋糕店</text>
+          <text class="ctext xs" x="145" y="558">无价目 · 不录菜单</text>
+        </g>
+
+        <!-- 右下 18-19 -->
+        <g>
+          <rect class="counter" x="722" y="390" width="215" height="78"/>
+          <line x1="830" y1="390" x2="830" y2="468" stroke="#6f6355" stroke-width="1.2"/>
+          <text class="ctext" x="776" y="422">⑱ 轻食</text>
+          <text class="ctext xs" x="776" y="438">1.68 元/两</text>
+          <text class="ctext" x="884" y="422">⑲ 手工拉面</text>
+          <text class="ctext xs" x="884" y="438">10–15 元</text>
+        </g>
+
+        <!-- 教职工就餐区 -->
+        <g>
+          <rect class="counter soft" x="774" y="474" width="216" height="34"/>
+          <text class="ctext xs" x="882" y="491">教职工就餐区</text>
+        </g>
+
+        <!-- 杂牌奶茶店 -->
+        <g>
+          <rect class="counter soft" x="717" y="516" width="273" height="78"/>
+          <text class="ctext" x="853" y="552">杂牌奶茶店</text>
+          <text class="ctext xs" x="853" y="568">无价目 · 不录菜单</text>
+        </g>
+
+        <!-- 底中 大门（主入口） -->
+        <rect x="461" y="596" width="188" height="12" fill="#fbf7ee"/>
+        <line class="doorleaf" x1="464" y1="602" x2="464" y2="512"/>
+        <path class="doorarc" d="M464,512 A90,90 0 0 1 554,602"/>
+        <line class="doorleaf" x1="646" y1="602" x2="646" y2="512"/>
+        <path class="doorarc" d="M646,512 A90,90 0 0 0 556,602"/>
+        <text class="doortext" x="555" y="500" text-anchor="middle">大门 · 主入口</text>
+
+        <!-- 就餐区与桌子 -->
+        <text class="ctext zone" x="500" y="196">就 餐 区</text>
+        <g id="tables"></g>
+
+        <!-- 门：左 -->
+        <rect x="6" y="250" width="8" height="138" fill="#fbf7ee"/>
+        <line class="doorleaf" x1="10" y1="250" x2="56" y2="250"/>
+        <path class="doorarc" d="M56,250 A46,46 0 0 1 10,296"/>
+        <text class="doortext" x="64" y="241">左门 · 入口</text>
+
+        <!-- 门：右 -->
+        <rect x="986" y="266" width="8" height="124" fill="#fbf7ee"/>
+        <line class="doorleaf" x1="990" y1="390" x2="944" y2="390"/>
+        <path class="doorarc" d="M944,390 A46,46 0 0 1 990,344"/>
+        <text class="doortext" x="986" y="260" text-anchor="end">右门 · 入口</text>
+
+        <!-- 拍照 / 逛的路线 -->
+        <path class="route" marker-end="url(#arrow)"
+              d="M16,322 L96,322 L96,152 L902,152 L902,372"/>
+        <path class="route" marker-end="url(#arrow)" d="M902,340 L972,340"/>
+        <text class="ctext xs" x="300" y="144" fill="#b98a3c">拍照路线 ④ → ⑯ → ⑱ ⑲</text>
+      </svg>
+
+      <div class="legend">
+        <span><i class="lg-num"></i>窗口号（照片中可读）</span>
+        <span><i class="lg-unk"></i>未拍摄 / 位置待确认</span>
+        <span><i class="lg-route"></i>拍照与逛的顺序</span>
+        <span><i class="lg-door"></i>门（出入口）</span>
+        <span><i style="background:#f4ecdc;border:1px solid #6f6355"></i>柜台</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 走法 / 判断 ================= -->
+  <div class="two-col">
+    <div class="panel">
+      <h3>怎么走</h3>
+      <p class="hint">从底墙正中的大门进入</p>
+      <ol class="walk">
+        <li>进<b>大门</b>，正面就是一整面档口墙：<b>④ 水饺馄饨 → ⑰ 可晨包子</b>。</li>
+        <li><b>左手边（西）</b>是 <b>张亮麻辣烫 · 味子夫 · 库迪咖啡</b>，再往西是<b>蛋糕店</b>。</li>
+        <li>沿顶墙从 ④ 走到 ⑯⑰，<b>可晨包子占最右两格</b>。</li>
+        <li>右上角是<b>餐具回收</b>，沿右墙下来经过<b>右门</b>。</li>
+        <li><b>右手边（东）</b>是 <b>⑱ 轻食、⑲ 手工拉面</b>，再往南是<b>教职工就餐区</b>和<b>杂牌奶茶店</b>。</li>
+        <li>中间大片是<b>就餐区</b>；<b>左门</b>在西墙中段，斜对着餐具回收。</li>
+      </ol>
+    </div>
+
+    <div class="panel">
+      <h3>草图与照片对不上的地方，怎么处理的</h3>
+      <p class="hint">每条都写清依据，方便你确认或推翻</p>
+      <ol class="calls">
+        <li><b>⑭ 一个窗口挤了三块招牌。</b>顶墙 4—17 共 14 个编号，可晨包子占了 16、17 两格，实际只剩 13 个位置，却拍到 15 块招牌。照片里「大伙套餐」右边紧贴「早餐」灯箱，「早餐面点」右边紧贴「精美套餐⑮」——所以判定<b>基本大伙餐 / 大伙套餐 / 早餐面点 是同一条长柜台的三段灯箱</b>，占 ⑭ 一个格子。
+          <span class="q">→ 平面图上画成一个格子，卡片仍保留 3 张，方便按照片查。</span></li>
+        <li><b>⑰ 号窗口</b>（已确认）：不是缺口，是<b>可晨包子的第二个窗口</b>。顶排最右两格是同一家，照片只拍到了左边那块门头。
+          <span class="q">→ 平面图把 16、17 画成一个通格，两个编号都保留。</span></li>
+        <li><b>水饺到底是不是 ④。</b>草图顶墙最左端直接写了「水饺」，紧挨餐具回收，反推就是 ④，与照片里它前面没有别的门头一致。
+          <span class="q">→ 确认 ④，不再是推算值。</span></li>
+        <li><b>库迪在味子夫的哪边。</b>草图上库迪在味子夫<b>东侧</b>；照片里面朝柜台时库迪出现在画面<b>左边</b>——面朝南时左手正是东边。两者吻合，无冲突。
+          <span class="q">→ 照片里没有它家的价目表，卡片只写「用库迪小程序点单」，不录菜单。</span></li>
+        <li><b>蛋糕店。</b>只在草图出现，19 张照片里没有。它画在味子夫这排的<b>南侧（背面）</b>，且草图没画入口。
+          <span class="q">→ 位置照抄，按「贴南墙的独立小店」处理，进出方式标为待确认。</span></li>
+        <li><b>底墙中间那块窄长条</b>其实是<b>大门（主入口）</b>，之前误读成了台子。
+          <span class="q">→ 已改成双扇门并标「大门·主入口」，左门、右门降为侧门。</span></li>
+        <li><b>⑱⑲ 朝哪边。</b>草图是一条横条，我按<b>面朝大厅（朝北）</b>画；朝北还是朝西，草图看不出。</li>
+        <li><b>教职工就餐区、杂牌奶茶店。</b>只出现在草图。
+          <span class="q">→ 前者当就餐区的一部分（不算档口），后者按未拍摄档口画。</span></li>
+        <li><b>轻食照片里的门洞。</b>⑱ 那张左侧露出一处门框，位置与草图<b>右门</b>大致对得上。
+          <span class="q">→ 作为弱印证，不足以单独定门的位置。</span></li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- ================= 档口卡 ================= -->
+  <div class="cards-head">
+    <h2>19 张门头照 + 3 家无价目</h2>
+    <span class="win-range">卡片角标 = 它在平面图上的位置</span>
+  </div>
+
+  <div class="row">
+
+    <!-- 顶墙 -->
+    <article class="stall">
+      <div class="photo"><img src="map-assets/01.jpg" alt="千里香馄饨·水饺 门头"><span class="win">4</span><span class="pos">顶墙最左</span></div>
+      <h3>千里香馄饨·水饺</h3>
+      <p class="tag">水饺 / 大馄饨 / 小馄饨</p>
+      <ul class="price">
+        <li><span>猪肉水饺 小/大</span><b>9 / 13</b></li>
+        <li><span>韭菜猪肉水饺</span><b>9 / 13</b></li>
+        <li><span>玉米猪肉水饺</span><b>13 / 17</b></li>
+        <li><span>鲜肉大馄饨 10个/12个</span><b>11 / 13</b></li>
+        <li><span>虾仁鲜肉大馄饨</span><b>14 / 16</b></li>
+      </ul>
+      <div class="badge">紧挨左上角餐具回收</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/02.jpg" alt="烧卤饭 门头"><span class="win">5</span><span class="pos">顶墙</span></div>
+      <h3>烧卤饭</h3>
+      <p class="tag">自选荤素套餐</p>
+      <ul class="price">
+        <li><span>三素</span><b>7</b></li>
+        <li><span>一荤二素</span><b>10</b></li>
+        <li><span>二荤一素</span><b>11</b></li>
+        <li><span>二荤二素</span><b>13</b></li>
+        <li><span>三荤一素</span><b>15</b></li>
+      </ul>
+      <div class="badge">照片里可直接读到 5</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/03.jpg" alt="炖炖美味汤 门头"><span class="win">6</span><span class="pos">顶墙</span></div>
+      <h3>炖炖美味汤</h3>
+      <p class="tag">炖汤 / 蒸菜</p>
+      <ul class="price">
+        <li><span>排骨炖莲藕</span><b>11</b></li>
+        <li><span>排骨炖玉米</span><b>11</b></li>
+        <li><span>土鸡炖香菇</span><b>13</b></li>
+        <li><span>羊肉炖红萝卜</span><b>17</b></li>
+        <li><span>梅干菜扣肉 / 粉蒸排骨</span><b>14 / 12</b></li>
+      </ul>
+      <div class="badge">米饭 1 元管饱 · 小菜免费</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/04.jpg" alt="湖南三鲜粉 门头"><span class="win">7</span><span class="pos">顶墙</span></div>
+      <h3>湖南三鲜粉</h3>
+      <p class="tag">米粉 / 拌粉 / 卤味</p>
+      <ul class="price">
+        <li><span>红烧牛肉粉/面</span><b>15</b></li>
+        <li><span>酸菜牛肉粉</span><b>14</b></li>
+        <li><span>招牌三鲜粉</span><b>10</b></li>
+        <li><span>番茄炒蛋粉</span><b>8</b></li>
+        <li><span>卤鸡腿 / 卤蛋</span><b>4 / 1.5</b></li>
+      </ul>
+      <div class="badge">所有粉面都可以干拌</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/05.jpg" alt="粤港烧腊饭 门头"><span class="win">8</span><span class="pos">顶墙</span></div>
+      <h3>粤港烧腊饭</h3>
+      <p class="tag">烧鸭 / 叉烧 / 白切鸡</p>
+      <ul class="price">
+        <li><span>香肠卤蛋饭</span><b>9</b></li>
+        <li><span>烧鸭饭</span><b>11</b></li>
+        <li><span>蜜汁叉烧饭</span><b>13</b></li>
+        <li><span>鸭腿拼白切鸡饭</span><b>13</b></li>
+        <li><span>烧鸭拼叉烧饭</span><b>14</b></li>
+      </ul>
+      <div class="badge">双拼 13–14 元</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/06.jpg" alt="营养粥 门头"><span class="win">9</span><span class="pos">顶墙</span></div>
+      <h3>营养粥</h3>
+      <p class="tag">粥 / 豆浆 / 鸡蛋灌饼</p>
+      <ul class="price">
+        <li><span>八宝粥 / 皮蛋瘦肉粥</span><b>3.5</b></li>
+        <li><span>银耳莲子粥 / 小米南瓜粥</span><b>3</b></li>
+        <li><span>原味豆浆 / 红枣豆浆</span><b>2 / 2.5</b></li>
+        <li><span>鸡蛋灌饼（含生菜土豆丝）</span><b>6</b></li>
+      </ul>
+      <div class="badge">早餐时段主力</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/07.jpg" alt="苗三喜海南鸡饭 门头"><span class="win">10</span><span class="pos">顶墙</span></div>
+      <h3>苗三喜海南鸡饭</h3>
+      <p class="tag">海南鸡 / 鸡腿饭 / 双拼</p>
+      <ul class="price">
+        <li><span>白切鸡肉饭</span><b>12</b></li>
+        <li><span>双拼饭（5 选 2）</span><b>15</b></li>
+        <li><span>海南鸡腿饭</span><b>15</b></li>
+        <li><span>葱油 / 盐焗鸡腿饭</span><b>13</b></li>
+        <li><span>印尼咖喱鸡饭</span><b>14</b></li>
+      </ul>
+      <div class="badge">配菜与汤免费</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/08.jpg" alt="冯妈妈热干面 门头"><span class="win">11</span><span class="pos">顶墙</span></div>
+      <h3>冯妈妈热干面</h3>
+      <p class="tag">热干面 / 拌面 / 小面</p>
+      <ul class="price">
+        <li><span>热干面</span><b>4</b></li>
+        <li><span>热干粉</span><b>4.5</b></li>
+        <li><span>牛肉热干面</span><b>14</b></li>
+        <li><span>襄阳牛肉面</span><b>14</b></li>
+        <li><span>三鲜面 / 酸菜肉丝粉</span><b>8 / 8</b></li>
+      </ul>
+      <div class="badge">全楼最低价主食 4 元</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/09.jpg" alt="北方面食 门头"><span class="win">12</span><span class="pos">顶墙</span></div>
+      <h3>北方面食</h3>
+      <p class="tag">刀削面 / 烩面 / 油泼面 / 炒面</p>
+      <ul class="price">
+        <li><span>桂林米粉 / 原汤粉</span><b>5</b></li>
+        <li><span>骨汤手工面·刀削</span><b>6</b></li>
+        <li><span>炸酱手工面</span><b>9</b></li>
+        <li><span>牛肉手工面</span><b>14</b></li>
+        <li><span>河南烩面</span><b>11–15</b></li>
+      </ul>
+      <div class="badge">面类最全（粉/面/拌/炒）</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/10.jpg" alt="奉天朱家小馆 羊杂面 门头"><span class="win">13</span><span class="pos">顶墙</span></div>
+      <h3>奉天朱家小馆 · 羊杂面</h3>
+      <p class="tag">羊杂面 / 汤面 / 拌面 / 卤味</p>
+      <ul class="price">
+        <li><span>小馆特色羊杂面</span><b>11</b></li>
+        <li><span>小馆汤面（4 款）</span><b>11–14</b></li>
+        <li><span>小馆辣肉面</span><b>11</b></li>
+        <li><span>小馆炸酱面</span><b>10</b></li>
+        <li><span>小馆拌面</span><b>12–13</b></li>
+      </ul>
+      <div class="badge">始于 2008 · 免费加面</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/11.jpg" alt="基本大伙餐 门头"><span class="win">14</span><span class="pos">⑭ 三段之一</span></div>
+      <h3>基本大伙餐</h3>
+      <p class="tag">按元取菜 · 锅仔</p>
+      <ul class="price">
+        <li><span>8 / 7 / 6 元区</span><b>红烧肉等</b></li>
+        <li><span>5 / 4 / 3 元区</span><b>素菜 · 小炒</b></li>
+        <li><span>干锅虾锅仔</span><b>16</b></li>
+        <li><span>酸菜鱼 / 鸡公煲锅仔</span><b>15 / 15</b></li>
+        <li><span>今日特价菜</span><b>1</b></li>
+      </ul>
+      <div class="badge">与右侧两块灯箱同一柜台</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/12.jpg" alt="大伙套餐 门头"><span class="win">14</span><span class="pos">⑭ 三段之一</span></div>
+      <h3>大伙套餐</h3>
+      <p class="tag">按菜数计价</p>
+      <ul class="price">
+        <li><span>3 菜任选</span><b>10</b></li>
+        <li><span>4 菜任选</span><b>12</b></li>
+        <li><span>2 元区小菜</span><b>2</b></li>
+      </ul>
+      <div class="badge">右侧紧贴「早餐」灯箱</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/13.jpg" alt="早餐面点 门头"><span class="win">14</span><span class="pos">⑭ 三段之一</span></div>
+      <h3>早餐面点</h3>
+      <p class="tag">包子 / 馒头 / 粥 / 饼</p>
+      <ul class="price">
+        <li><span>鲜肉包 / 香菇青菜包</span><b>1.5</b></li>
+        <li><span>白馒头 / 花卷 / 烧麦</span><b>1</b></li>
+        <li><span>豆浆 / 白米粥</span><b>2</b></li>
+        <li><span>八宝粥 / 米酒汤圆</span><b>3</b></li>
+        <li><span>手抓饼</span><b>5.5</b></li>
+      </ul>
+      <div class="badge">右侧紧贴「精美套餐⑮」</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/14.jpg" alt="精美套餐 门头"><span class="win">15</span><span class="pos">顶墙</span></div>
+      <h3>精美套餐</h3>
+      <p class="tag">荤素套餐</p>
+      <ul class="price">
+        <li><span>一荤一素</span><b>7</b></li>
+        <li><span>三素</span><b>8</b></li>
+        <li><span>一荤两素</span><b>9</b></li>
+        <li><span>两荤一素</span><b>11</b></li>
+        <li><span>两荤两素 / 三荤</span><b>13 / 13</b></li>
+      </ul>
+      <div class="badge">大锅菜里最便宜的套餐</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/15.jpg" alt="可晨包子 门头"><span class="win">16·17</span><span class="pos">顶墙最右 · 两格</span></div>
+      <h3>可晨包子</h3>
+      <p class="tag">小笼包 / 生煎 / 大包</p>
+      <ul class="price">
+        <li><span>招牌红油小笼包</span><b>7</b></li>
+        <li><span>生煎包 / 鲜肉小笼包</span><b>6 / 6</b></li>
+        <li><span>生煎饺 / 蒸饺</span><b>5.5 / 5</b></li>
+        <li><span>奶黄包 / 烧麦</span><b>4 / 1</b></li>
+        <li><span>大包子系列</span><b>1.5–2</b></li>
+      </ul>
+      <div class="badge">占 ⑯⑰ 两个窗口</div>
+    </article>
+
+    <!-- 右下 -->
+    <article class="stall">
+      <div class="photo"><img src="map-assets/16.jpg" alt="轻食 自选餐 门头"><span class="win">18</span><span class="pos">右下</span></div>
+      <h3>轻食 · 自助餐</h3>
+      <p class="tag">称重自选</p>
+      <ul class="price">
+        <li><span>自选称重</span><b>1.68 元/两</b></li>
+        <li><span>模式</span><b>少负担 · 零负担</b></li>
+      </ul>
+      <div class="badge">照片左侧露出门框，疑为右门</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/17.jpg" alt="特色手工拉面 门头"><span class="win">19</span><span class="pos">右下</span></div>
+      <h3>特色手工拉面</h3>
+      <p class="tag">牛肉拉面 / 炒面 / 拌面</p>
+      <ul class="price">
+        <li><span>手工牛肉拉面</span><b>13.8</b></li>
+        <li><span>汤面系列</span><b>10–13.8</b></li>
+        <li><span>拌面</span><b>13.8</b></li>
+        <li><span>炒面（番茄蛋/孜然）</span><b>8–15</b></li>
+        <li><span>笼上蒸面</span><b>10</b></li>
+      </ul>
+      <div class="badge">现拉八款面型</div>
+    </article>
+
+    <article class="stall">
+      <div class="noimg">未拍摄<br>仅草图标出</div>
+      <h3>杂牌奶茶店</h3>
+      <p class="tag">饮品 · 无价目</p>
+      <p style="font-size:13px;color:var(--ink2);margin:6px 0 0">不录菜单，只在图上标位置。</p>
+      <div class="badge">南墙最东端 · 教职工就餐区南侧</div>
+    </article>
+
+    <!-- 左下 -->
+    <article class="stall">
+      <div class="photo"><img src="map-assets/18.jpg" alt="味子夫炸鸡汉堡 门头"><span class="win na">品牌</span><span class="pos">左下 · 左门内</span></div>
+      <h3>味子夫炸鸡汉堡</h3>
+      <p class="tag">炸鸡 / 汉堡 / 小串</p>
+      <ul class="price">
+        <li><span>子夫鸡柳（份）</span><b>10</b></li>
+        <li><span>俄罗斯烤串（3 串）</span><b>10</b></li>
+        <li><span>香辣鸡腿堡（2 个）</span><b>10</b></li>
+        <li><span>香辣大鸡排套餐</span><b>16</b></li>
+        <li><span>可乐 中/大</span><b>2.5 / 3.5</b></li>
+      </ul>
+      <div class="badge">左侧（东）是库迪咖啡</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo"><img src="map-assets/19.jpg" alt="张亮麻辣烫 门头"><span class="win na">品牌</span><span class="pos">左下 · 最西端</span></div>
+      <h3>张亮麻辣烫</h3>
+      <p class="tag">麻辣烫 / 冒菜 / 麻辣拌</p>
+      <ul class="price">
+        <li><span>经典麻辣骨汤</span><b>汤底免费</b></li>
+        <li><span>阳光番茄浓汤 / 菌菇鲜汤</span><b>+1</b></li>
+        <li><span>酸辣金汤 / 天水麻辣拌</span><b>+1</b></li>
+        <li><span>蜀香牛油冒菜</span><b>+2</b></li>
+        <li><span>醇香干汁麻辣拌</span><b>+2</b></li>
+      </ul>
+      <div class="badge">西邻左门，东邻味子夫</div>
+    </article>
+
+    <article class="stall">
+      <div class="photo crop-left"><img src="map-assets/18.jpg" alt="库迪咖啡（出现在味子夫照片左缘）"><span class="win na">品牌</span><span class="pos">左下 · 味子夫东侧</span></div>
+      <h3>库迪咖啡</h3>
+      <p class="tag">咖啡 · 无价目</p>
+      <p style="font-size:13px;color:var(--ink2);margin:6px 0 0;line-height:1.5">用<b style="color:var(--red)">库迪小程序</b>点单，不走店内菜单。</p>
+      <div class="badge">只在味子夫照片的左缘出现过</div>
+    </article>
+
+    <article class="stall">
+      <div class="noimg">未拍摄<br>仅草图标出</div>
+      <h3>蛋糕店</h3>
+      <p class="tag">烘焙 · 无价目</p>
+      <p style="font-size:13px;color:var(--ink2);margin:6px 0 0">不录菜单，只在图上标位置。</p>
+      <div class="badge">味子夫这排的背后（南侧）</div>
+    </article>
+
+  </div>
+
+  <!-- ================= 仍缺 ================= -->
+  <section class="two-col" style="margin-top:30px">
+    <div class="panel">
+      <h3>草图解决了什么</h3>
+      <p class="hint">相比上一版，这些从「未知」变成「已知」</p>
+      <ul class="price" style="font-size:14px">
+        <li><span>走廊走向</span><b>顶墙一整排 + 右墙下行</b></li>
+        <li><span>出入口</span><b>大门（主）+ 左门 + 右门</b></li>
+        <li><span>餐具回收</span><b>左上角、右墙上各一个</b></li>
+        <li><span>就餐区</span><b>大厅中部 + 右下教职工区</b></li>
+        <li><span>⑰ 号窗口</span><b>可晨包子的第二个窗口</b></li>
+        <li><span>无价目三家</span><b>库迪（小程序）/ 蛋糕店 / 奶茶店</b></li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h3>现在还缺什么</h3>
+      <p class="hint">位置和菜单基本齐了，剩下的一半是时间，一半是「好不好吃」</p>
+      <ol class="walk">
+        <li><b>营业时间与时段差异</b>（最影响可用性）：照片是 21:12 拍的，早餐谁开、午市谁开、夜宵谁开，目前全靠猜。</li>
+        <li><b>⑱⑲ 的朝向</b>：面朝大厅还是面朝右墙，决定画成横排还是竖排。</li>
+        <li><b>门外是什么</b>：大门通向哪条路、哪栋楼；左门右门是否常开、几点锁。</li>
+        <li><b>蛋糕店 / 奶茶店</b>：不录菜单，但至少要知道是否独立门面、怎么进、几点开。</li>
+        <li><b>老板关系</b>：哪些窗口是同一家（可晨两格已确认，其他还没对过），影响评价归属。</li>
+        <li><b>好吃程度</b>：整个库现在只有价目，没有一条口碑——而地图真正要回答的是「吃哪个」。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================= 附录 ================= -->
+  <section class="appendix">
+    <h2>附录 · 价目表逐条转录</h2>
+    <p class="sec-note">主干菜品已完整转录；部分细项（卤味、加料、套餐配菜）未逐条列入。</p>
+
+    <details>
+      <summary><span><span class="wnum">④</span>千里香馄饨·水饺</span><span style="color:var(--muted);font-size:12px">水饺 11 款 / 馄饨 8 款</span></summary>
+      <table class="ptable">
+        <tr><td>猪肉水饺（小/大）</td><td>9 / 13</td></tr>
+        <tr><td>韭菜猪肉水饺</td><td>9 / 13</td></tr>
+        <tr><td>白菜猪肉水饺</td><td>13 / 17</td></tr>
+        <tr><td>香菇猪肉水饺</td><td>13 / 17</td></tr>
+        <tr><td>玉米猪肉水饺</td><td>13 / 17</td></tr>
+        <tr><td>韭菜鸡蛋水饺</td><td>10 / 17</td></tr>
+        <tr><td>皮蛋鲜肉小馄饨（6个/10个）</td><td>10 / 14</td></tr>
+        <tr><td>鲜肉大馄饨（10个/12个）</td><td>11 / 13</td></tr>
+        <tr><td>荠菜鲜肉大馄饨</td><td>11 / 13</td></tr>
+        <tr><td>香菇鲜肉大馄饨</td><td>11 / 13</td></tr>
+        <tr><td>虾仁鲜肉大馄饨</td><td>14 / 16</td></tr>
+        <tr><td>蛋黄鲜肉大馄饨</td><td>14 / 16</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">⑤</span>烧卤饭</span><span style="color:var(--muted);font-size:12px">6 档套餐</span></summary>
+      <table class="ptable">
+        <tr><td>三素</td><td>7</td></tr>
+        <tr><td>一荤二素</td><td>10</td></tr>
+        <tr><td>二荤一素</td><td>11</td></tr>
+        <tr><td>二荤二素</td><td>13</td></tr>
+        <tr><td>三荤</td><td>14</td></tr>
+        <tr><td>三荤一素</td><td>15</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">⑥</span>炖炖美味汤</span><span style="color:var(--muted);font-size:12px">炖汤 10 / 蒸菜 5</span></summary>
+      <table class="ptable">
+        <tr><td>排骨炖莲藕</td><td>11</td></tr>
+        <tr><td>排骨炖玉米</td><td>11</td></tr>
+        <tr><td>排骨炖萝卜</td><td>11</td></tr>
+        <tr><td>排骨炖冬瓜</td><td>11</td></tr>
+        <tr><td>排骨炖海带</td><td>11</td></tr>
+        <tr><td>排骨炖土豆</td><td>11</td></tr>
+        <tr><td>排骨炖山药</td><td>12</td></tr>
+        <tr><td>猪蹄炖黄豆</td><td>12</td></tr>
+        <tr><td>土鸡炖香菇</td><td>13</td></tr>
+        <tr><td>乌鸡红枣玉米</td><td>13</td></tr>
+        <tr><td>羊肉炖红萝卜</td><td>17</td></tr>
+        <tr><td>梅干菜扣肉</td><td>14</td></tr>
+        <tr><td>粉蒸排骨 / 秘制粉蒸肉</td><td>12</td></tr>
+        <tr><td>清蒸鸡蛋羹 / 农家咸鸭蛋</td><td>3 / 2</td></tr>
+        <tr><td>米饭（管饱 · 配小菜）</td><td>1</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">⑦</span>湖南三鲜粉</span><span style="color:var(--muted);font-size:12px">粉面 12 / 拌粉 1 / 加料</span></summary>
+      <table class="ptable">
+        <tr><td>红烧牛肉粉/面</td><td>15</td></tr>
+        <tr><td>酸菜牛肉粉/面</td><td>14</td></tr>
+        <tr><td>香辣牛腩粉/面</td><td>13</td></tr>
+        <tr><td>五香肉片粉/面</td><td>12</td></tr>
+        <tr><td>辣椒炒肉粉/面</td><td>11</td></tr>
+        <tr><td>招牌三鲜粉/面</td><td>10</td></tr>
+        <tr><td>瘦肉粉/面</td><td>10</td></tr>
+        <tr><td>猪肝粉/面</td><td>9</td></tr>
+        <tr><td>鲜汁鱼丸粉 / 火腿鸡蛋粉</td><td>9</td></tr>
+        <tr><td>番茄炒蛋粉/面</td><td>8</td></tr>
+        <tr><td>原汤鸭血粉 / 南昌拌粉</td><td>6 / 7</td></tr>
+        <tr><td>卤鸡腿 / 卤鸭掌 / 卤鸡爪</td><td>4 / 3 / 2</td></tr>
+        <tr><td>黑椒肉肠 / 炸蛋 / 卤蛋 / 豆干</td><td>2.5 / 2 / 1.5 / 1</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">⑧</span>粤港烧腊饭</span><span style="color:var(--muted);font-size:12px">饭类 17 / 加料</span></summary>
+      <table class="ptable">
+        <tr><td>香肠卤蛋饭</td><td>9</td></tr>
+        <tr><td>秘制鸭腿饭</td><td>10</td></tr>
+        <tr><td>烤鸡腿饭 / 白切鸡饭 / 酱香鸭腿饭</td><td>11</td></tr>
+        <tr><td>金牌烧鸭饭</td><td>11</td></tr>
+        <tr><td>烧鸭腿饭 / 香酥鸡排饭</td><td>12</td></tr>
+        <tr><td>蜜汁叉烧饭 / 台湾卤肉饭</td><td>13</td></tr>
+        <tr><td>鸭腿拼鸭脯饭 / 烧鸭拼鸭腿饭</td><td>13</td></tr>
+        <tr><td>鸭腿拼白切鸡 / 烧鸭拼白切鸡 / 鸭脯拼白切鸡</td><td>13</td></tr>
+        <tr><td>烧鸭拼叉烧饭 / 叉烧拼鸭腿饭</td><td>14</td></tr>
+        <tr><td>卤鸡蛋 / 香肠</td><td>1.5/个 · 2/根</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">⑨</span>营养粥</span><span style="color:var(--muted);font-size:12px">粥 7 / 饮品 7 / 主食 3</span></summary>
+      <table class="ptable">
+        <tr><td>营养八宝粥 / 皮蛋瘦肉粥 / 牛奶燕麦粥 / 椰奶西米露</td><td>3.5</td></tr>
+        <tr><td>银耳莲子粥 / 米酒小圆子 / 黑米红豆粥 / 小米南瓜粥</td><td>3</td></tr>
+        <tr><td>冰镇绿豆汤 / 冰镇酸梅汤（小/大）</td><td>3 / 5</td></tr>
+        <tr><td>原味豆浆</td><td>2</td></tr>
+        <tr><td>红枣豆浆 / 黑芝麻豆浆</td><td>2.5</td></tr>
+        <tr><td>鸡蛋灌饼（+生菜+土豆丝）</td><td>6</td></tr>
+        <tr><td>水煮包 8 个 / 葱花鸡蛋饼</td><td>6 / 4</td></tr>
+        <tr><td>单加鸡柳 / 火腿肠 / 卤鸡蛋</td><td>2 / 2 / 1.5</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">⑩</span>苗三喜海南鸡饭</span><span style="color:var(--muted);font-size:12px">11 款</span></summary>
+      <table class="ptable">
+        <tr><td>白切鸡肉饭</td><td>12</td></tr>
+        <tr><td>双拼饭（5 选 2）</td><td>15</td></tr>
+        <tr><td>清香鸡腿饭 / 葱油鸡腿饭 / 盐焗鸡腿饭</td><td>13</td></tr>
+        <tr><td>卤肉饭</td><td>13</td></tr>
+        <tr><td>海南白切鸡</td><td>14</td></tr>
+        <tr><td>印尼咖喱鸡饭</td><td>14</td></tr>
+        <tr><td>海南鸡腿饭 / 蒜香鸡腿饭</td><td>15</td></tr>
+        <tr><td>印尼九层塔鸡饭</td><td>15</td></tr>
+        <tr><td>配菜、汤</td><td>免费</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">⑪</span>冯妈妈热干面</span><span style="color:var(--muted);font-size:12px">6 大系列 / 约 25 条</span></summary>
+      <table class="ptable">
+        <tr><td>热干面</td><td>4</td></tr>
+        <tr><td>热干粉</td><td>4.5</td></tr>
+        <tr><td>炸酱面 / 炸酱粉</td><td>8</td></tr>
+        <tr><td>炸酱热干面</td><td>9</td></tr>
+        <tr><td>牛肉热干面 / 牛杂热干面</td><td>14</td></tr>
+        <tr><td>大骨汤面 / 大骨汤粉</td><td>4.5 / 5</td></tr>
+        <tr><td>海带豆腐面</td><td>6</td></tr>
+        <tr><td>襄阳牛肉面 / 襄阳牛杂面</td><td>14</td></tr>
+        <tr><td>清汤小面</td><td>5</td></tr>
+        <tr><td>重庆小面 / 麻辣小面 / 酸辣粉</td><td>6</td></tr>
+        <tr><td>麻辣烫酱拌面 / 肉酱拌面</td><td>9</td></tr>
+        <tr><td>牛肉酸辣粉 / 麻辣牛肉小面</td><td>14</td></tr>
+        <tr><td>麻辣拌面 / 葱油拌面</td><td>6</td></tr>
+        <tr><td>小龙虾酱拌面 / 藤椒牛肉酱拌面</td><td>7</td></tr>
+        <tr><td>番茄鸡蛋拌面 / 番茄鸡蛋面</td><td>8 / 7</td></tr>
+        <tr><td>酸菜肉丝拌面 / 酸菜肉丝粉</td><td>8</td></tr>
+        <tr><td>香菇肉丝面 / 三鲜面</td><td>7 / 8</td></tr>
+        <tr><td>麻辣炸酱拌面</td><td>9</td></tr>
+        <tr><td>卤干子 / 卤鸡蛋 / 香肠 / 牛肉丸 / 煎鸡蛋</td><td>1 / 1.5 / 1.5 / 1.5 / 2</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">⑫</span>北方面食</span><span style="color:var(--muted);font-size:12px">7 大系列 / 约 30 条</span></summary>
+      <table class="ptable">
+        <tr><td>桂林米粉 / 原汤粉面</td><td>5</td></tr>
+        <tr><td>酸辣粉 / 重庆小面</td><td>6</td></tr>
+        <tr><td>襄阳海带豆腐面</td><td>7</td></tr>
+        <tr><td>肉丝小面</td><td>9</td></tr>
+        <tr><td>襄阳牛肉·牛杂面</td><td>15</td></tr>
+        <tr><td>骨汤手工面·刀削面</td><td>6</td></tr>
+        <tr><td>酸菜手工面·刀削面</td><td>7</td></tr>
+        <tr><td>鸡蛋番茄 / 三鲜手工面</td><td>8</td></tr>
+        <tr><td>炸酱 / 葱香 / 酸菜肉丝手工面</td><td>9</td></tr>
+        <tr><td>牛肉手工面·刀削面 / 牛杂手工面</td><td>14</td></tr>
+        <tr><td>河南烩面（羊肉/牛杂等）</td><td>11–15</td></tr>
+        <tr><td>拌面类</td><td>8–14</td></tr>
+        <tr><td>油泼面</td><td>8–14</td></tr>
+        <tr><td>炒面 / 炒粉类</td><td>9–14</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">⑬</span>奉天朱家小馆 · 羊杂面</span><span style="color:var(--muted);font-size:12px">汤面 / 拌面 / 卤味</span></summary>
+      <table class="ptable">
+        <tr><td>小馆特色羊杂面</td><td>11</td></tr>
+        <tr><td>小馆汤面（4 款）</td><td>11–14</td></tr>
+        <tr><td>小馆辣肉面</td><td>11</td></tr>
+        <tr><td>小馆炸酱面</td><td>10</td></tr>
+        <tr><td>小馆拌面（2 款）</td><td>12–13</td></tr>
+        <tr><td>小馆卤味</td><td>按份</td></tr>
+        <tr><td>加面</td><td>免费（需提前告知）</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">⑭</span>基本大伙餐 / 大伙套餐 / 早餐面点</span><span style="color:var(--muted);font-size:12px">同一柜台 · 三段灯箱</span></summary>
+      <table class="ptable">
+        <tr><td>8 元区（红烧肉、水煮肉片等）</td><td>8</td></tr>
+        <tr><td>7 元区（口水鸡、鱼香肉丝等）</td><td>7</td></tr>
+        <tr><td>6 元区（口水鸡、肉沫蒸蛋等）</td><td>6</td></tr>
+        <tr><td>5 元区（小炒肉、鱼香茄子、番茄炒蛋）</td><td>5</td></tr>
+        <tr><td>4 元区（紫菜蛋花汤、青菜等）</td><td>4</td></tr>
+        <tr><td>3 元区（番茄炒蛋、干锅花菜等）</td><td>3</td></tr>
+        <tr><td>干锅虾锅仔 / 酸菜鱼锅仔 / 鸡公煲锅仔</td><td>16 / 15 / 15</td></tr>
+        <tr><td>卤肉锅仔 / 水煮肉片锅仔 / 三鲜锅仔</td><td>14 / 14 / 14</td></tr>
+        <tr><td>今日特价（豆芽、冬瓜、包菜、白菜）</td><td>1</td></tr>
+        <tr><td>3 菜任选 / 4 菜任选</td><td>10 / 12</td></tr>
+        <tr><td>鲜肉包 / 粉丝包 / 香菇青菜包 / 豆沙包 / 酸菜包 / 鱼香肉丝包</td><td>1.5</td></tr>
+        <tr><td>南瓜开花馒头 / 红糖开花馒头</td><td>1.5</td></tr>
+        <tr><td>发糕 / 白馒头 / 花卷 / 烧麦 / 鸡蛋</td><td>2 / 1 / 1 / 1 / 1.5</td></tr>
+        <tr><td>玉米 / 红薯</td><td>时价</td></tr>
+        <tr><td>豆浆 / 白米粥</td><td>2</td></tr>
+        <tr><td>八宝粥 / 鸡蛋米酒汤圆</td><td>3</td></tr>
+        <tr><td>春卷 / 韭菜盒 / 油条 / 麻球 / 南瓜饼</td><td>1.5 / 2 / 2 / 2 / 2</td></tr>
+        <tr><td>青椒火腿饼 / 酱香饼 / 鸡蛋饼 / 手抓饼</td><td>2.5 / 3 / 3 / 5.5</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">⑮</span>精美套餐</span><span style="color:var(--muted);font-size:12px">6 档</span></summary>
+      <table class="ptable">
+        <tr><td>一荤一素</td><td>7</td></tr>
+        <tr><td>三素</td><td>8</td></tr>
+        <tr><td>一荤两素</td><td>9</td></tr>
+        <tr><td>两荤一素</td><td>11</td></tr>
+        <tr><td>两荤两素</td><td>13</td></tr>
+        <tr><td>三荤</td><td>13</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">⑯</span>可晨包子</span><span style="color:var(--muted);font-size:12px">小笼 / 生煎 / 大包</span></summary>
+      <table class="ptable">
+        <tr><td>招牌红油小笼包</td><td>7</td></tr>
+        <tr><td>生煎包 / 招牌鲜肉小笼包</td><td>6 / 6</td></tr>
+        <tr><td>生煎饺 / 蒸饺</td><td>5.5 / 5</td></tr>
+        <tr><td>奶黄包 / 红糖发糕</td><td>4 / 2.5</td></tr>
+        <tr><td>烧麦 / 大包子系列</td><td>1 / 1.5–2</td></tr>
+        <tr><td>卤蛋 / 豆浆 / 豆腐脑 / 酸梅汤 / 绿豆汤</td><td>1.5 / 2 / 2.5 / 3 / 3</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">⑱</span>轻食 · 自助餐</span><span style="color:var(--muted);font-size:12px">称重</span></summary>
+      <table class="ptable">
+        <tr><td>自选称重</td><td>1.68 元/两</td></tr>
+        <tr><td>标牌口号</td><td>品质生活 · 从轻食减脂开始</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">⑲</span>特色手工拉面</span><span style="color:var(--muted);font-size:12px">汤面 / 拌面 / 炒面</span></summary>
+      <table class="ptable">
+        <tr><td>手工牛肉拉面</td><td>13.8</td></tr>
+        <tr><td>汤面系列</td><td>10–13.8</td></tr>
+        <tr><td>拌面</td><td>13.8</td></tr>
+        <tr><td>孜然炒拉条 / 番茄鸡蛋炒拉条</td><td>8 / 10</td></tr>
+        <tr><td>火腿鸡蛋炒拉条 / 青椒肉丝炒拉条</td><td>12 / 12</td></tr>
+        <tr><td>牛肉炒拉条</td><td>15</td></tr>
+        <tr><td>笼上蒸面</td><td>10</td></tr>
+        <tr><td>卤鸡蛋 / 热狗肠 / 煎鸡蛋 / 卤干子</td><td>1.5 / 1.5 / 2 / 1</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">品牌</span>味子夫炸鸡汉堡</span><span style="color:var(--muted);font-size:12px">炸鸡 / 汉堡 / 小串</span></summary>
+      <table class="ptable">
+        <tr><td>子夫鸡柳（份）</td><td>10</td></tr>
+        <tr><td>俄罗斯烤串（3 串）</td><td>10</td></tr>
+        <tr><td>香辣鸡腿堡（2 个）</td><td>10</td></tr>
+        <tr><td>香辣大鸡排 + 香辣鸡腿堡（份）</td><td>16</td></tr>
+        <tr><td>香辣大里脊（3 串）</td><td>10</td></tr>
+        <tr><td>可乐 中杯 / 大杯</td><td>2.5 / 3.5</td></tr>
+        <tr><td>爆嫩小鲜肉（烤串）</td><td>按份</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary><span><span class="wnum">品牌</span>张亮麻辣烫</span><span style="color:var(--muted);font-size:12px">汤底 7 种</span></summary>
+      <table class="ptable">
+        <tr><td>经典麻辣骨汤（招牌必点）</td><td>汤底免费</td></tr>
+        <tr><td>阳光番茄浓汤</td><td>+1</td></tr>
+        <tr><td>菌菇鲜汤</td><td>+1</td></tr>
+        <tr><td>酸辣金汤</td><td>+1</td></tr>
+        <tr><td>天水风味麻辣拌</td><td>+1</td></tr>
+        <tr><td>蜀香牛油冒菜</td><td>+2</td></tr>
+        <tr><td>醇香干汁麻辣拌</td><td>+2</td></tr>
+      </table>
+    </details>
+  </section>
+
+  <footer>
+    几何来自手绘草图（<span style="color:var(--ink2)">布局草图/无标题.png</span>），内容来自 19 张门头照（2026-11-26 21:12–21:27 连拍，GPS 均相同，只能证明是一次走完）。<br>
+    窗口号是墙上唯一可靠的编号锚点：照片里可读 13 个（5—13、15、16、18、19），④ 由草图水饺位置确认，⑰ 经你确认是可晨包子的第二个窗口。<br>
+    平面图为示意排布，不按比例，不代表真实尺寸与距离。
+  </footer>
+
+</div>
+
+<script>
+  // 顶墙 4—17：按草图从左到右一长排；可晨包子占 16、17 两格
+  var topStalls = [
+    { n: 4,  name: '水饺·馄饨',  full: '千里香馄饨·水饺', price: '9–17',  photo: '01' },
+    { n: 5,  name: '烧卤饭',    full: '烧卤饭',           price: '7–15',  photo: '02' },
+    { n: 6,  name: '炖炖汤',    full: '炖炖美味汤',        price: '11–17', photo: '03' },
+    { n: 7,  name: '湖南粉',    full: '湖南三鲜粉',        price: '6–15',  photo: '04' },
+    { n: 8,  name: '粤港烧腊',  full: '粤港烧腊饭',        price: '9–14',  photo: '05' },
+    { n: 9,  name: '营养粥',    full: '营养粥',           price: '2–6',   photo: '06' },
+    { n: 10, name: '海南鸡饭',  full: '苗三喜海南鸡饭',     price: '12–15', photo: '07' },
+    { n: 11, name: '热干面',    full: '冯妈妈热干面',       price: '4–14',  photo: '08' },
+    { n: 12, name: '北方面食',  full: '北方面食',           price: '5–15',  photo: '09' },
+    { n: 13, name: '羊杂面',    full: '奉天朱家小馆·羊杂面', price: '10–14', photo: '10' },
+    { n: 14, name: '大伙餐',    full: '基本大伙餐 / 大伙套餐 / 早餐面点', price: '1–16', photo: '11–13' },
+    { n: 15, name: '精美套餐',  full: '精美套餐',           price: '7–13',  photo: '14' },
+    { n: 16, n2: 17, name: '可晨包子', full: '可晨包子（占 16、17 两个窗口）', price: '1–7', photo: '15' }
+  ];
+
+  (function () {
+    var NS = 'http://www.w3.org/2000/svg';
+    var g = document.getElementById('topRow');
+    var x0 = 200, y0 = 28, totalW = 745, h = 66;
+    var SLOTS = 14;
+    var cw = totalW / SLOTS;
+
+    function mk(tag, attrs, cls, text) {
+      var e = document.createElementNS(NS, tag);
+      Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+      if (cls) e.setAttribute('class', cls);
+      if (text !== undefined) e.textContent = text;
+      return e;
+    }
+
+    topStalls.forEach(function (s, i) {
+      var x = x0 + i * cw;
+      var w = s.n2 ? cw * 2 : cw;
+      var cx = x + w / 2;
+      var cell = mk('g', {});
+
+      cell.appendChild(mk('title', {}, null,
+        (s.n2 ? s.n + '、' + s.n2 + ' 号' : s.n + ' 号') + ' · ' + s.full +
+        '（' + s.price + ' 元）· 照片 ' + s.photo));
+
+      cell.appendChild(mk('rect', { x: x, y: y0, width: w, height: h }, 'counter'));
+
+      var nums = s.n2 ? [s.n, s.n2] : [s.n];
+      nums.forEach(function (n, k) {
+        var bx = s.n2 ? x + cw / 2 + k * cw : cx;
+        cell.appendChild(mk('circle', { cx: bx, cy: y0 + 15, r: 8 }, 'numcircle'));
+        cell.appendChild(mk('text', { x: bx, y: y0 + 15 }, 'numlabel', n));
+      });
+
+      cell.appendChild(mk('text', { x: cx, y: y0 + 38 }, 'ctext s', s.name));
+      cell.appendChild(mk('text', { x: cx, y: y0 + 55 }, 'ctext price', s.price));
+
+      g.appendChild(cell);
+    });
+
+    // 就餐区桌椅
+    var tg = document.getElementById('tables');
+    var seats = [[330,250],[470,250],[610,250],[400,325],[545,325]];
+    seats.forEach(function (p) {
+      tg.appendChild(mk('circle', { cx: p[0], cy: p[1], r: 15 }, 'table'));
+      [[-1,0],[1,0],[0,-1],[0,1]].forEach(function (d) {
+        tg.appendChild(mk('circle', {
+          cx: p[0] + d[0] * 24, cy: p[1] + d[1] * 24, r: 4
+        }, 'tabdot'));
+      });
+    });
+  })();
+</script>
+</body>
+</html>
