@@ -11,7 +11,7 @@
   const TOAST = document.getElementById('toast');
   const PHOTO_INPUT = document.getElementById('photo-input');
 
-  const PHOTO = '../../food-map/map-assets/';
+  const PHOTO = window.__PHOTO_BASE || '../../food-map/map-assets/';
   const K = {
     profile: 'chiShenme.v3.profile',
     ratings: 'chiShenme.v3.ratings',
@@ -20,6 +20,7 @@
     events: 'chiShenme.v3.events',
     rec: 'chiShenme.v3.rec',
     contexts: 'chiShenme.v3.contexts',
+    feedback: 'chiShenme.v3.feedback',
   };
 
   /* ---------- 存储：localStorage 不可用（file:///配额满）时退回内存 ---------- */
@@ -622,11 +623,18 @@
     const today = dateKey(nowDate());
     if (dateKey(new Date(meal.at)) !== today) return '';
     const names = (meal.items || []).map((it) => it.name).join(' + ');
+    const fromRec = !!(meal.rec && meal.rec.role && meal.rec.role !== '自己选的');
+    const fbRow = fromRec
+      ? (meal.feedback
+          ? `<span class="fb-quick" data-testid="quick-fb">已评：<b>${esc(meal.feedback)}</b></span>`
+          : `<span class="fb-quick" data-testid="quick-fb"><span class="fb-ask">这顿推得准吗？</span><button class="link-btn" data-quick-fb="准" data-meal-id="${esc(meal.id)}">准</button><button class="link-btn" data-quick-fb="不准" data-meal-id="${esc(meal.id)}">不准</button></span>`)
+      : '';
     return `
       <div class="recorded-banner" data-testid="recorded-banner">
         <span>今天${esc(meal.slot)}已记：<b>${esc(names)}</b></span>
         <button class="link-btn" data-ms-open="${esc(meal.id)}">改一下</button>
         <button class="link-btn" data-act="reopen-rec">换一道</button>
+        ${fbRow}
       </div>`;
   }
   function mealCardHTML(meal) {
@@ -1023,17 +1031,19 @@
         ${eaten.length ? (mineView === 'map' ? mineMapHTML(eaten) : `<div class="mine-toolbar">${seg('mine-sort', mineSort, [['time', '按时间'], ['region', '按地区']])}</div>${mineListGrouped(eaten)}`) : `<div class="empty">吃过的菜会自动进这里（评价即收藏也照旧）。</div>`}
         <h2 class="group-label">设置</h2>
         <ul class="list">
+          <li><button class="row" data-go="#/feedback" data-testid="feedback-entry"><span class="row-main"><span class="title">试用反馈与导出</span><span class="sub">已评 ${meals().filter((m) => m.feedback).length} 条 · 复制 / 下载试用数据</span></span>
+            <svg class="chevron" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1l5 5-5 5"/></svg></button></li>
           <li><button class="row" data-go="#/profile"><span class="row-main"><span class="title">口味设置</span><span class="sub">${esc(profileSummary())}</span></span>
             <svg class="chevron" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1l5 5-5 5"/></svg></button></li>
         </ul>
         <div class="mode-row"><span>当前模式</span><div class="chips">${MODES.map((m) => `<button class="chip ${(profile()?.mode || '正常') === m ? 'on' : ''}" data-mode="${esc(m)}" aria-pressed="${(profile()?.mode || '正常') === m}">${esc(m)}</button>`).join('')}</div></div>
         <p class="v3-note" style="padding:0 16px">模式只做口味偏向，不算热量、不做医疗/营养建议；只存本机。</p>
-        <h2 class="group-label">演示时段（开发项）</h2>
+        ${showDevClock() ? `<h2 class="group-label">演示时段（开发项）</h2>
         <div class="chips" style="padding:0 16px">
           ${[['跟随系统', ''], ['早餐 07:30', '07:30'], ['午餐 12:10', '12:10'], ['晚餐 18:00', '18:00'], ['夜宵 22:40', '22:40'], ['非饭点 15:00', '15:00']]
             .map(([label, v]) => `<button class="chip" data-clock="${v}" aria-pressed="${(prefs().clock || '') === v}">${label}</button>`).join('')}
         </div>
-        <p class="v3-note" style="padding:0 16px">只影响「营业中」与推荐时段，方便非饭点试用；正式版跟随系统时间。</p>
+        <p class="v3-note" style="padding:0 16px">只影响「营业中」与推荐时段，方便非饭点试用；正式版跟随系统时间。</p>` : ''}
         <ul class="list" style="margin-top:12px"><li><div class="row" style="cursor:default"><span class="row-main"><span class="title">回忆册</span><span class="sub">下个版本（M2）：把每天多餐 + 照片 + 备注按周/月排成一页</span></span></div></li></ul>
       </main>
       ${tabbarHTML('mine')}`;
@@ -1601,6 +1611,30 @@
     const msOpen = e.target.closest('[data-ms-open]');
     if (msOpen) { openMealSheet(msOpen.dataset.msOpen); return; }
 
+    const qfb = e.target.closest('[data-quick-fb]');
+    if (qfb) {
+      updateMeal(qfb.dataset.mealId, { feedback: qfb.dataset.quickFb });
+      logEvent('rec_feedback', { id: qfb.dataset.mealId, value: qfb.dataset.quickFb, quick: true });
+      toast('记下了，谢谢你'); render(); return;
+    }
+    if (e.target.closest('[data-fb-save]')) {
+      const v = (document.getElementById('fb-text')?.value || '').trim().slice(0, 500);
+      store.set(K.feedback, v);
+      logEvent('trial_feedback', { chars: v.length });
+      toast(v ? '几句写下了，谢谢' : '已清空');
+      render(); return;
+    }
+    if (e.target.closest('[data-fb-copy]')) {
+      const json = trialExportJSON();
+      const ta = document.getElementById('fb-export-text');
+      if (ta) { ta.hidden = false; ta.value = json; }
+      copyText(json).then((ok) => toast(ok ? '已复制，发给开发者就行' : '已生成在页面里，长按全选复制'));
+      return;
+    }
+    if (e.target.closest('[data-fb-download]')) {
+      downloadJSON(trialExportJSON()); toast('已生成 JSON 文件'); return;
+    }
+
     const act = e.target.closest('[data-act]');
     if (act) {
       const a = act.dataset.act;
@@ -1969,6 +2003,107 @@
   }
   function hideToast() { TOAST.classList.remove('show'); }
 
+  /* ---------- 试用反馈与导出 ---------- */
+  function showDevClock() {
+    return qp.get('demo') === '1' || qp.get('dev') === '1' || !!prefs().clock;
+  }
+  function trialStats() {
+    const ms = meals(); const ev = events();
+    const cnt = (n) => ev.filter((x) => x.name === n).length;
+    const fb = { 准: 0, 不准: 0, 未评: 0 };
+    const reasons = {};
+    let custom = 0;
+    ms.forEach((m) => {
+      if (m.feedback === '准' || m.feedback === '不准') fb[m.feedback] += 1; else fb['未评'] += 1;
+      if (m.reason) reasons[m.reason] = (reasons[m.reason] || 0) + 1;
+      custom += (m.items || []).filter(isCustom).length;
+    });
+    return {
+      meals: ms.length,
+      fromRec: ms.filter((m) => m.rec && m.rec.accepted).length,
+      shuffles: cnt('rec_shuffle'),
+      fb, reasons, custom,
+      edited: ms.filter((m) => m.edited).length,
+      withPhoto: ms.filter((m) => m.imageUrl).length,
+    };
+  }
+  function buildTrialExport() {
+    const ratings = userRatings();
+    return {
+      app: '吃什么 · v3 试用数据',
+      exportedAt: new Date().toISOString(),
+      feedback: store.get(K.feedback, ''),
+      profile: profile(),
+      prefs: prefs(),
+      meals: meals().map((m) => {
+        const { imageUrl, ...rest } = m;
+        return {
+          ...rest,
+          hasImage: !!imageUrl,
+          items: (m.items || []).map((it) => { const { photoUrl, ...r } = it; return { ...r, hasPhoto: !!photoUrl }; }),
+        };
+      }),
+      ratings: Object.fromEntries(Object.entries(ratings).map(([k, v]) => {
+        const { img, ...r } = v; return [k, { ...r, hasImg: !!img }];
+      })),
+      events: events(),
+    };
+  }
+  function trialExportJSON() { return JSON.stringify(buildTrialExport(), null, 2); }
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+    } catch { /* fall through */ }
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { /* ignore */ }
+    ta.remove();
+    return ok;
+  }
+  function downloadJSON(text) {
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `chi-shenme-trial-${dateKey(new Date())}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+  function feedbackHTML() {
+    const s = trialStats();
+    const fbText = store.get(K.feedback, '');
+    const reasonLine = Object.entries(s.reasons).map(([k, v]) => `${k}×${v}`).join('、') || '还没有填过';
+    const recent = meals().filter((m) => m.feedback || m.reason)
+      .sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 4);
+    return `
+      ${navDetailHTML('试用反馈', '#/mine')}
+      <main data-testid="feedback-page">
+        <p class="fb-intro">这一版只有你在用，数据都只存在这台手机/浏览器里。把下面这份数据发回给我，我才知道它猜得准不准、哪里该改。</p>
+        <section class="card-block week-card fb-stats" data-testid="fb-stats">
+          <p class="wk-title">到现在的试用小结</p>
+          <p class="wk-line">记了 <b>${s.meals}</b> 餐 · 从推荐里点「就吃它」<b>${s.fromRec}</b> 次 · 换一批 <b>${s.shuffles}</b> 次</p>
+          <p class="wk-line">推得准 <b>${s.fb['准']}</b> · 不准 <b>${s.fb['不准']}</b> · 还没评 <b>${s.fb['未评']}</b></p>
+          <p class="wk-line">不想吃的原因：${esc(reasonLine)}</p>
+          <p class="wk-line">带照片 ${s.withPhoto} 餐 · 库外菜 ${s.custom} 道 · 改过 ${s.edited} 次</p>
+        </section>
+        <h2 class="group-label">写几句</h2>
+        <div class="fb-write">
+          <textarea class="input" id="fb-text" maxlength="500" placeholder="哪顿它猜错了？最想它多懂你什么？（比如：我其实不爱吃太油的 / 15 号窗口太远）">${esc(fbText)}</textarea>
+          <button class="btn primary" data-fb-save data-testid="fb-save">保存这几句</button>
+        </div>
+        <h2 class="group-label">带走数据</h2>
+        <p class="v3-note" style="padding:0 16px">不含照片，只带文字和数字，一份通常几 KB。复制或下载后发给我（微信/邮件都行）。</p>
+        <div class="fb-actions">
+          <button class="btn primary" data-fb-copy data-testid="fb-copy">复制试用数据</button>
+          <button class="btn tinted" data-fb-download data-testid="fb-download">下载 JSON</button>
+        </div>
+        <textarea class="input fb-export" id="fb-export-text" data-testid="fb-export-text" readonly hidden></textarea>
+        ${recent.length ? `<h2 class="group-label">最近的准 / 不准</h2><ul class="list">${recent.map((m) => `<li><div class="row" style="cursor:default"><span class="row-main"><span class="title">${esc((m.items[0] || {}).name || '这一餐')} · ${esc(m.feedback || '未评')}${m.reason ? ' · ' + esc(m.reason) : ''}</span><span class="sub">${esc(m.slot)} · ${dateText(m.at)}</span></span></div></li>`).join('')}</ul>` : ''}
+        <p class="v3-note" style="padding:16px">返回 <button class="link-btn" data-go="#/mine">我的地图</button></p>
+      </main>`;
+  }
+
   /* ---------- 路由 ---------- */
   function parse() {
     const raw = location.hash.replace(/^#/, '') || '/home';
@@ -1997,6 +2132,7 @@
     else if (page === 'mine') html = mineHTML();
     else if (page === 'profile') html = profileHTML(false);
     else if (page === 'record') html = recordHTML();
+    else if (page === 'feedback') html = feedbackHTML();
     else html = homeHTML();
 
     const y = window.scrollY;

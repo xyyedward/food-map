@@ -684,6 +684,17 @@ textarea.input { min-height: 72px; resize: none; }
 .opt-name { font-size: 13px; min-height: 32px; }
 .opt-why { -webkit-line-clamp: 2; }
 
+/* ---------- 试用反馈页 ---------- */
+.fb-intro { margin: 4px 16px 4px; font-size: 13px; line-height: 19px; color: var(--label-2); }
+.fb-stats .wk-line b { font-weight: 600; color: var(--label); }
+.fb-write { padding: 0 16px; display: flex; flex-direction: column; gap: 10px; }
+.fb-write textarea { min-height: 92px; }
+.fb-actions { display: flex; gap: 10px; padding: 12px 16px 0; }
+.fb-actions .btn { flex: 1; }
+.fb-export { margin: 12px 16px 0; width: calc(100% - 32px); height: 120px; font-size: 11px; line-height: 15px; }
+.fb-quick { display: inline-flex; align-items: baseline; gap: 6px; margin-left: auto; font-size: 12px; color: var(--label-2); }
+.fb-ask { color: var(--label-2); }
+
 /* ---------- 减少动效 ---------- */
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: 1ms !important; animation-duration: 1ms !important; }

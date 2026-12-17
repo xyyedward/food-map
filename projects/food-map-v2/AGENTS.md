@@ -20,11 +20,18 @@ python -m http.server 5174
 - `clock=12:10`：固定演示时段（早餐 05–10、午餐 10–16、晚餐 16–21、其余夜宵）；只在 `demo=1` 或引导页选过时段后生效；非饭点首页显示 `.nonmeal`（「记一餐 / 提前看看下一餐」）。
 - `rated=1`：种三条评价（热干面 / 子夫鸡柳（份）/ 手工牛肉拉面，分属北侧窗口、西侧品牌区、东侧档口区），方便看「我的地图」的按地区排序、地图标注与榜单。
 - `clean=1`：清空 localStorage（测试用）。
-- 数据持久化 key：`chiShenme.v3.meals` / `.ratings` / `.prefs` / `.profile` / `.profileDraft` / `.rec` / `.contexts` / `.events` / `.profileMeta`。
+- 数据持久化 key：`chiShenme.v3.meals` / `.ratings` / `.prefs` / `.profile` / `.profileDraft` / `.rec` / `.contexts` / `.events` / `.profileMeta` / `.feedback`。
 - 不带参数首次打开 → 引导页（辣度 / 主食 / 预算必填）。
+- **给同学试用的链接不要带参数**（系统时间、正常引导）。`demo=1` / `clock=` 只用于开发演示；「演示时段（开发项）」只会在 `demo=1` / `dev=1` / 已有 clock 时显示。
 
 ## 路由
-`#/home` `#/onboarding` `#/rank` `#/map` `#/mine` `#/profile` `#/record` `#/stall/<stallId>` `#/dish/<encodeURIComponent('s16|招牌鲜肉小笼包')>`
+`#/home` `#/onboarding` `#/rank` `#/map` `#/mine` `#/profile` `#/record` `#/feedback` `#/stall/<stallId>` `#/dish/<encodeURIComponent('s16|招牌鲜肉小笼包')>`
+
+## 试用（v3 发放）
+- 试用链接（GitHub Pages，公开静态站）：https://xyyedward.github.io/food-map-demo/
+- 静态站由 `projects/food-map-v2/deploy-demo.mjs` 组装到 `.scratch/demo-deploy`（只含 app + 19 张门头照，`window.__PHOTO_BASE='./assets/'`），公开仓库 https://github.com/xyyedward/food-map-demo ；完整源码/PRD 仍在私有仓库 `food-map`。
+- 反馈与导出：首页记录后 banner 上有「这顿推得准吗？准 / 不准」；「我的」→「试用反馈与导出」(`#/feedback`) 有试用小结 + 写几句 + 复制/下载 JSON（`buildTrialExport()`，去掉图片 dataURL、只留 hasImage 标记，events/ratings/meals/feedback/profile/prefs 全带）。
+- 给同学的话术与步骤见 `docs/试用说明.md`。
 
 ## 验收
 - 单页自检（截图 + console/请求错误，`issues` 必须为空）：
@@ -39,6 +46,8 @@ python -m http.server 5174
   `node tools/web-check/v3-flow.mjs`
 - 照片压缩回归（1800×1200 JPEG 上传 → 1280 长边、~77KB dataURL 入库）：
   `node tools/web-check/v3-photo-test.mjs`
+- 试用链路回归（无参数首次打开无开发项、系统时间时段正确、记一餐后快捷「准/不准」、反馈页保存/复制/下载 JSON、exports 无 imageUrl）：
+  `node tools/web-check/v3-trial.mjs`
 - 截图产物在 `screenshots/`（`map.png` / `map-active.png` / `map-scrolled.png` / `mine.png` / `mine-region.png` / `mine-map.png` / `mine-map-active.png` 为 2x，`screenshots/board/*.png` 为 390×844 总览板用图）。
 - v3 截图在 `screenshots/v3/`：`01-onboarding` `02-home-cold` `03-home` `03-home-shuffled` `04-home-recorded` `05-meal-sheet` `06-mine` `06-mine` `07-record` `08-mode` `09-nonmeal` `10-photo-saved`（390×844，`03-home` 一屏刚好 844 不滚动）。
 - 三个主 tab（吃什么 / 地图 / 我的）底栏 `.tabbar` 固定在最前（`z-index:30`，`position:fixed`），页面都是文档流滚动；地图页为「可滚动页面」：`header(map-head)` + 高 `clamp(300px,56dvh,520px)` 的地图舞台（可拖拽/滚轮/双指缩放 1–3×，右上 ± 按钮、卡片高亮 tooltip）+ 下方白色信息区（图例、横滑档口卡片、全部档口列表 20 行）。
