@@ -1,0 +1,22 @@
+﻿import puppeteer from 'puppeteer-core';
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const ROOT='http://127.0.0.1:5174/projects/food-map-v2/app/index.html';
+const IMG='E:/AI/DSH/workspaces/food map/.scratch/big-test.jpg';
+const b=await puppeteer.launch({channel:'chrome',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:390,height:844});
+const issues=[]; p.on('console',m=>{if(m.type()==='error')issues.push(m.text())}); p.on('pageerror',e=>issues.push(String(e)));
+await p.goto(ROOT+'?demo=1&clock=12:10&rated=1#/mine',{waitUntil:'networkidle2'}); await sleep(400);
+await p.click('.meal-row'); await sleep(500);
+const input=await p.$('#ms-photo');
+await input.uploadFile(IMG); await sleep(1500);
+const preview=await p.evaluate(()=>{const im=document.querySelector('.ms-photo-preview img');return im?{w:im.naturalWidth,h:im.naturalHeight,srcLen:im.src.length}:null;});
+await p.type('#ms-note','和室友一起');
+await p.evaluate(()=>document.querySelector('[data-ms-save]').click()); await sleep(500);
+const stored=await p.evaluate(()=>{
+  const meals=JSON.parse(localStorage.getItem('chiShenme.v3.meals')||'[]');
+  const m=meals.find(x=>x.imageUrl);
+  return m?{note:m.note,hasImg:true,len:m.imageUrl.length,edited:m.edited}:null;
+});
+await p.screenshot({path:'projects/food-map-v2/screenshots/v3/10-photo-saved.png'});
+console.log(JSON.stringify({preview,stored,issues},null,2));
+await b.close();
