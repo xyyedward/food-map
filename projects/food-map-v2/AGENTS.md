@@ -28,8 +28,14 @@ python -m http.server 5174
 `#/home` `#/onboarding` `#/rank` `#/map` `#/mine` `#/profile` `#/record` `#/feedback` `#/stall/<stallId>` `#/dish/<encodeURIComponent('s16|招牌鲜肉小笼包')>`
 
 ## 试用（v3 发放）
-- 试用链接（GitHub Pages，公开静态站）：https://xyyedward.github.io/food-map-demo/
-- 静态站由 `projects/food-map-v2/deploy-demo.mjs` 组装到 `.scratch/demo-deploy`（只含 app + 19 张门头照，`window.__PHOTO_BASE='./assets/'`），公开仓库 https://github.com/xyyedward/food-map-demo ；完整源码/PRD 仍在私有仓库 `food-map`。
+- 试用链接：https://xyyedward.github.io/food-map-demo/
+- 使用手册：https://xyyedward.github.io/food-map-demo/guide.html（源文件 `projects/food-map-v2/pages/guide.html`，内联 CSS，截图走 jsdmirror `guide-assets/home.png`）
+- 反馈页：https://xyyedward.github.io/food-map-demo/feedback.html（源文件 `projects/food-map-v2/pages/feedback.html`；填完生成一段文字、复制后微信发作者；**不自动上传**——试过 ntfy.sh，浏览器跨源 POST 被服务端 403 拦截（`origin: ntlb`），所以改为零依赖的复制方案）
+- 收件箱页已废弃删除；`deploy-demo.mjs` 会把 `pages/` 下所有文件复制进 `.scratch/demo-deploy/`，发布时需同步到 `food-map-demo` 仓库（GitHub Contents API 或 git push 均可）。
+- 加载方式（2026-12-18 定）：入口 `index.html` 在 GitHub Pages；`index.html` 里的 CSS/JS/数据与 `window.__PHOTO_BASE` 指向 **国内 jsdmirror CDN**（`https://cdn.jsdmirror.com/gh/xyyedward/food-map-demo@main/...`），图片也走该镜像。实测 FCP ≈1.4s、无 console 错误。
+- `projects/food-map-v2/deploy-demo.mjs` 组装 `.scratch/demo-deploy`：把 index.html 改成绝对镜像 URL + `window.__PHOTO_BASE='https://cdn.jsdmirror.com/gh/xyyedward/food-map-demo@main/assets/'`；仓库 https://github.com/xyyedward/food-map-demo（公开）；完整源码/PRD 在公开仓库 https://github.com/xyyedward/food-map。
+- 国内代码托管情况：Gitee Pages 已下线；AtomGit/GitCode Pages 当前不可用（设置里无 Pages 入口、官方 issue 称暂不支持）；GitLink 个人建站需登录且只支持 Hugo/Jekyll/Hexo 模板。GitCode 已导入 `xyyedward/food-map-demo` 作代码镜像，但不用于访问站点。
+- jsdmirror 对 `.html` 返回 `text/txt`（所以入口不能直接放镜像上，必须由 GitHub Pages 进）；入口页只有 ~700B，其余资源走镜像；更新 `main` 后 jsdmirror 有约 5 分钟缓存。
 - 反馈与导出：首页记录后 banner 上有「这顿推得准吗？准 / 不准」；「我的」→「试用反馈与导出」(`#/feedback`) 有试用小结 + 写几句 + 复制/下载 JSON（`buildTrialExport()`，去掉图片 dataURL、只留 hasImage 标记，events/ratings/meals/feedback/profile/prefs 全带）。
 - 给同学的话术与步骤见 `docs/试用说明.md`。
 
