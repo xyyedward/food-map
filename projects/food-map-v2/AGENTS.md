@@ -70,3 +70,8 @@ python -m http.server 5174
 - 不改已锁决策：四档评分、按菜品排行、≥2 条才上榜、加权 `(sum + 4×2) / (n + 4)`、PRIOR_M=4 / PRIOR_C=2.0、默认匿名、评价即收藏。
 - v3 主线：推荐 = 1 主推 + 3 角色选项 + 换一批；点「就吃它」即记一餐（无确认步骤）；「上一餐」= 时间上最近的一条餐记录。
 - 不手改 `app/data.js`（用 `.scratch/extract-data.mjs` 从 v1 重新导出），打标只改 `app/seed.js`。
+
+## 部署注意（2026-12-19）
+- 公共 demo 仓库 `xyyedward/food-map-demo` 的 `index.html` 里脚本/样式/图片都走 `cdn.jsdmirror.com`；jsdmirror 对 `@main` 缓存很久（加 `?v=` 也绕不过，实测仍返回旧 data.js）。
+- 因此 `deploy-demo.mjs` 必须用 `DEMO_REF=<demo 仓库提交 sha>` 生成/推送 index（例：`$env:DEMO_REF='38697a2'; node projects/food-map-v2/deploy-demo.mjs`），`VERSION` 查询串只作辅助。
+- 发布后核对：`https://xyyedward.github.io/food-map-demo/#/stall/s4` 菜单应 25 项、`#/stall/s12` 应 50 项。

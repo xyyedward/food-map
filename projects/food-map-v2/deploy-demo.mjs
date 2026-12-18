@@ -6,7 +6,10 @@ const root = process.cwd();
 const app = path.join(root, 'projects/food-map-v2/app');
 const assetsSrc = path.join(root, 'projects/food-map/map-assets');
 const out = path.join(root, '.scratch/demo-deploy');
-const MIRROR = 'https://cdn.jsdmirror.com/gh/xyyedward/food-map-demo@main/';
+// jsdmirror 对 @main 缓存很久（实测加 ?v= 也绕不过），必须钉到 GitHub 提交 SHA；发布时用 DEMO_REF=<sha>
+const DEMO_REF = process.env.DEMO_REF || 'main';
+const MIRROR = `https://cdn.jsdmirror.com/gh/xyyedward/food-map-demo@${DEMO_REF}/`;
+const VERSION = process.env.DEMO_VERSION || String(Date.now());
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
@@ -14,13 +17,13 @@ for (const f of ['styles.css', 'app.js', 'data.js', 'seed.js']) {
   fs.copyFileSync(path.join(app, f), path.join(out, f));
 }
 let html = fs.readFileSync(path.join(app, 'index.html'), 'utf8');
-html = html.replace('href="styles.css"', `href="${MIRROR}styles.css"`);
-html = html.replace('src="data.js"', `src="${MIRROR}data.js"`);
-html = html.replace('src="seed.js"', `src="${MIRROR}seed.js"`);
-html = html.replace('src="app.js"', `src="${MIRROR}app.js"`);
+html = html.replace('href="styles.css"', `href="${MIRROR}styles.css?v=${VERSION}"`);
+html = html.replace('src="data.js"', `src="${MIRROR}data.js?v=${VERSION}"`);
+html = html.replace('src="seed.js"', `src="${MIRROR}seed.js?v=${VERSION}"`);
+html = html.replace('src="app.js"', `src="${MIRROR}app.js?v=${VERSION}"`);
 html = html.replace(
-  `<script src="${MIRROR}data.js"></script>`,
-  `<script>window.__PHOTO_BASE = '${MIRROR}assets/';</script>\n  <script src="${MIRROR}data.js"></script>`,
+  `<script src="${MIRROR}data.js?v=${VERSION}"></script>`,
+  `<script>window.__PHOTO_BASE = '${MIRROR}assets/';</script>\n  <script src="${MIRROR}data.js?v=${VERSION}"></script>`,
 );
 fs.writeFileSync(path.join(out, 'index.html'), html);
 fs.mkdirSync(path.join(out, 'assets'));
