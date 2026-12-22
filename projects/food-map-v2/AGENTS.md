@@ -1,8 +1,8 @@
-# AGENTS.md — 吃什么 · v3 可点 demo（下一餐预测，东区食堂一楼）
+# AGENTS.md — 吃什么 · v4 可点 demo（多区域：东区一楼 / 西区一、二楼 / 中区·求实苑）
 
 ## 项目
-- 可点 demo：`app/index.html`，纯静态、无构建（HTML + CSS + 原生 JS）。**当前已是 v3**（推荐 + 3 选项、点「就吃它」即记录、多餐/备注/照片/库外菜待收录、模式偏向、事后修正、回忆册占位）。
-- 数据：`app/data.js`（从 v1 导出的 20 个档口 / 187 道菜 / 平面图 PLAN）、`app/seed.js`（68 道候选菜打标 + 19 道菜的样例评价，`sample:true`）。
+- 可点 demo：`app/index.html`，纯静态、无构建（HTML + CSS + 原生 JS）。**当前已是 v4**：v3 的推荐/记录/模式/照片/库外菜/反馈全部保留，并新增多区域切换（区域 sheet、`?area=` 参数）。
+- 数据：`app/data.js`（v4，由 `.scratch/build-v4-data.py` 从 `吃什么-原型.html` + `sources/filehelper-2026-12-21-west/merged.json` + `sources/dengye-2026-12-21/merged.json` 生成）：4 个区域 — east1f 20 档/328 菜（带 PLAN）、west1f 25 档/627 菜、west2f 30 档/623 菜、qiushi 22 档/499 菜，共 97 档/2077 菜、thumbs 77 张；新区域 id 前缀 `west1f-` / `west2f-` / `qs-`，无 PLAN、hours 待确认。`app/seed.js`：77 道候选菜打标 + 19 道菜的样例评价，仅覆盖东区一楼。
 - 规格与约定：`docs/PRD.md`（已锁定）、`DESIGN.md`（v2.1，方向 C「iOS 系统级」）、`GLOSSARY.md`。
   - **下一餐预测（v3）需求**：`docs/PRD-v3-next-meal.md`（§12 共 10 项决定）、`docs/PREDICTION-MODEL.md`（v0.3+：记录流 + 模式偏向 + 多餐/照片/库外菜）—— 覆盖 `docs/PRD.md` 的「吃什么首页（4.2）」「推荐算法（4.4）」和引导页的「演示时段」；其余（评价、排行、地图、菜品详情、我的地图）继续有效。记录流 = 点选 →「就吃它」即记录（无待确认/无吃完回访）；模式 = 正常/增肌/减肥/生理期，非正常模式 `Score = 0.85×基础分 + 0.15×M`；每天每顿都可记（多餐），照片建议不强制，库外菜 `custom` 拍照+备注待入库（不进推荐）；回忆册 M2 只留占位（「我的」页底部）。
 - 视觉基准：`mockups/apple.html`；旧版对照：`../food-map/吃什么-原型.html`。
@@ -20,6 +20,7 @@ python -m http.server 5174
 - `clock=12:10`：固定演示时段（早餐 05–10、午餐 10–16、晚餐 16–21、其余夜宵）；只在 `demo=1` 或引导页选过时段后生效；非饭点首页显示 `.nonmeal`（「记一餐 / 提前看看下一餐」）。
 - `rated=1`：种三条评价（热干面 / 子夫鸡柳（份）/ 手工牛肉拉面，分属北侧窗口、西侧品牌区、东侧档口区），方便看「我的地图」的按地区排序、地图标注与榜单。
 - `clean=1`：清空 localStorage（测试用）。
+- `area=<areaId>`（`east1f` / `west1f` / `west2f` / `qiushi`）：直接进入对应区域；区域也可在页头名称处打开 sheet 切换（保存到 `chiShenme.v3.area`）。
 - 数据持久化 key：`chiShenme.v3.meals` / `.ratings` / `.prefs` / `.profile` / `.profileDraft` / `.rec` / `.contexts` / `.events` / `.profileMeta` / `.feedback`。
 - 不带参数首次打开 → 引导页（辣度 / 主食 / 预算必填）。
 - **给同学试用的链接不要带参数**（系统时间、正常引导）。`demo=1` / `clock=` 只用于开发演示；「演示时段（开发项）」只会在 `demo=1` / `dev=1` / 已有 clock 时显示。
@@ -54,6 +55,11 @@ python -m http.server 5174
   `node tools/web-check/v3-photo-test.mjs`
 - 试用链路回归（无参数首次打开无开发项、系统时间时段正确、记一餐后快捷「准/不准」、反馈页保存/复制/下载 JSON、exports 无 imageUrl）：
   `node tools/web-check/v3-trial.mjs`
+- 多区域回归（切区域、无 PLAN 地图占位 + 全部档口列表、档口/菜品/就吃它、西区排行榜空态、切回东区）：
+  `node tools/web-check/v4-area.mjs`
+- 记录页全区域搜索 + 价格显示（永和豆浆 2.5元/杯、现磨豆浆 2元 等）：
+  `node tools/web-check/v4-search.mjs`
+- 数据校验：`node projects/food-map-v2/scripts/check-dishes.mjs`（应返回 `areas:4, stalls:97, dishes:2077, seedCandidates:77, problems:[]`）
 - 截图产物在 `screenshots/`（`map.png` / `map-active.png` / `map-scrolled.png` / `mine.png` / `mine-region.png` / `mine-map.png` / `mine-map-active.png` 为 2x，`screenshots/board/*.png` 为 390×844 总览板用图）。
 - v3 截图在 `screenshots/v3/`：`01-onboarding` `02-home-cold` `03-home` `03-home-shuffled` `04-home-recorded` `05-meal-sheet` `06-mine` `06-mine` `07-record` `08-mode` `09-nonmeal` `10-photo-saved`（390×844，`03-home` 一屏刚好 844 不滚动）。
 - 三个主 tab（吃什么 / 地图 / 我的）底栏 `.tabbar` 固定在最前（`z-index:30`，`position:fixed`），页面都是文档流滚动；地图页为「可滚动页面」：`header(map-head)` + 高 `clamp(300px,56dvh,520px)` 的地图舞台（可拖拽/滚轮/双指缩放 1–3×，右上 ± 按钮、卡片高亮 tooltip）+ 下方白色信息区（图例、横滑档口卡片、全部档口列表 20 行）。
@@ -65,11 +71,13 @@ python -m http.server 5174
 - 打标反馈入口（PRD 4.10「标签不对」）未做，V1 只保留后台改标说明。
 - 演示时段靠 `prefs.clock`，正式版按系统时间；邀请码未做校验（注册页未开放）。
 - 回忆册仅占位（M2），未做周/月视图；库外菜只记录、不进推荐（待收录）。
+- 多区域：中区其余苑（厚德苑（左上）/博学苑（右下）/创新苑（右上）/附加苑）、东区二楼、中区门厅、中区外围的菜单与平面图尚未并入 `app/data.js`；西区/求实苑暂无平面图（地图页显示占位 + 全部档口列表）、营业时间待确认、推荐候选池只覆盖东区一楼（其他区域只能浏览/记录，首页显示无推荐提示）。
+- `v3-trial.mjs` 在晚间（东区一楼全部打烊）会因首页无推荐卡、等 `[data-testid="btn-eat"]` 超时而失败；这是测试对系统时间敏感，不是多区域改造引起。开发验证建议加 `clock=12:10` 或白天跑。
 
 ## 不要做
 - 不改已锁决策：四档评分、按菜品排行、≥2 条才上榜、加权 `(sum + 4×2) / (n + 4)`、PRIOR_M=4 / PRIOR_C=2.0、默认匿名、评价即收藏。
 - v3 主线：推荐 = 1 主推 + 3 角色选项 + 换一批；点「就吃它」即记一餐（无确认步骤）；「上一餐」= 时间上最近的一条餐记录。
-- 不手改 `app/data.js`（用 `.scratch/extract-data.mjs` 从 v1 重新导出），打标只改 `app/seed.js`。
+- 不手改 `app/data.js`（用 `.scratch/build-v4-data.py` 从 v1 + sources 重新生成），打标只改 `app/seed.js`。
 
 ## 部署注意（2026-12-19）
 - 公共 demo 仓库 `xyyedward/food-map-demo` 的 `index.html` 里脚本/样式/图片都走 `cdn.jsdmirror.com`；jsdmirror 对 `@main` 缓存很久（加 `?v=` 也绕不过，实测仍返回旧 data.js）。

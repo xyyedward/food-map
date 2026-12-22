@@ -23,7 +23,20 @@ const problems = [];
 const seen = new Map();
 const keys = new Set();
 
-for (const stall of D.stalls) {
+const allStalls = [];
+const seenIds = new Set();
+const addStall = (stall, from) => {
+  if (!stall || !stall.id) { problems.push(`无 id 档口（${from}）`); return; }
+  if (seenIds.has(stall.id)) return;
+  seenIds.add(stall.id);
+  allStalls.push(stall);
+};
+for (const area of D.areas || []) {
+  for (const stall of area.stalls || []) addStall(stall, `area:${area.id}`);
+}
+for (const stall of D.stalls || []) addStall(stall, 'D.stalls');
+
+for (const stall of allStalls) {
   const perStall = new Map();
   for (const dish of stall.dishes || []) {
     dishCount++;
@@ -51,7 +64,8 @@ for (const [key] of Object.entries(S.ratings || {})) {
 }
 
 console.log(JSON.stringify({
-  stalls: D.stalls.length,
+  areas: (D.areas || []).length,
+  stalls: allStalls.length,
   dishes: dishCount,
   seedCandidates: (S.candidates || []).length,
   problems,

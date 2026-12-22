@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>吃什么 · 中区/东区 平面图草稿</title>
+<style>
+  :root {
+    --bg:#F2F2F7; --card:#FFFFFF; --label:#0B0B0D; --label2:#6C6C70; --label3:#99999E;
+    --brand:#025394; --brand-soft:#EAF2FA; --line:#E5E5EA;
+    --floor:#F7F7F5; --wall:#DEDED9; --stall:#E8F1FA; --stall-line:#025394;
+    --gold:#B29358; --unknown:#F0F0F0; --unknown-line:#C7C7CC; --green:#DFF3E4; --green-line:#2F855A;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--label);
+    font-family: "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 28px 24px 40px; }
+  header .eyebrow { color: var(--brand); font-size: 12px; font-weight: 700; letter-spacing: .12em; }
+  header h1 { margin: 8px 0 6px; font-size: 30px; letter-spacing: -.02em; }
+  header p { margin: 0; color: var(--label2); font-size: 14px; line-height: 1.6; max-width: 980px; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px 20px; margin:18px 0 4px; font-size:12px; color:var(--label2); }
+  .legend i { display:inline-block; width:14px; height:14px; border-radius:4px; margin-right:6px; vertical-align:-2px; border:1.5px solid transparent; }
+  .lg-stall i { background:var(--stall); border-color:var(--stall-line); }
+  .lg-unknown i { background:var(--unknown); border-color:var(--unknown-line); }
+  .lg-table i { background:#fff; border-color:#C9C9C4; }
+  .lg-green i { background:var(--green); border-color:var(--green-line); }
+  .grid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; margin-top: 18px; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border-radius: 20px; padding: 16px 16px 14px; box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
+  .card h2 { font-size: 18px; margin: 2px 6px 2px; letter-spacing: -.01em; }
+  .card .meta { margin: 0 6px 10px; font-size: 12px; color: var(--label3); line-height: 1.5; }
+  .card .meta b { color: var(--brand); font-weight: 600; }
+  svg { width: 100%; height: auto; display: block; }
+  .floor { fill: var(--floor); stroke: var(--wall); stroke-width: 2; }
+  .stall { fill: var(--stall); stroke: var(--stall-line); stroke-width: 1.6; }
+  .unknown { fill: var(--unknown); stroke: var(--unknown-line); stroke-width: 1.4; stroke-dasharray: 4 3; }
+  .service { fill: #FFF3E2; stroke: var(--gold); stroke-width: 1.4; stroke-dasharray: 4 3; }
+  .table { fill: #fff; stroke: #C9C9C4; stroke-width: 1.2; }
+  .benches { fill: #EDEDEA; stroke: #D5D5D0; stroke-width: 1; }
+  .door { fill: #fff; stroke: var(--brand); stroke-width: 2; }
+  .stair { fill: #fff; stroke: #B9B9B4; stroke-width: 1.2; }
+  .column { fill: var(--green); stroke: var(--green-line); stroke-width: 1.2; }
+  .glass { fill: #F3FAFF; stroke: #9CC8EA; stroke-width: 1.4; stroke-dasharray: 6 4; }
+  .path { fill:none; stroke:var(--gold); stroke-width:2; stroke-dasharray: 6 5; }
+  text { font-family: inherit; }
+  .t { font-size: 13px; font-weight: 600; fill: #0B2D4E; text-anchor: middle; }
+  .t.sm { font-size: 11.5px; font-weight: 600; }
+  .t.xs { font-size: 10.5px; font-weight: 600; }
+  .room { font-size: 15px; font-weight: 700; fill: #14181A; text-anchor: middle; }
+  .sub { font-size: 10.5px; fill: #6C6C70; text-anchor: middle; }
+  .arrow-label { font-size: 11px; font-weight: 600; fill: var(--brand); }
+  .note { fill:#6C6C70; font-size: 10.5px; }
+  .slogan { font-size: 12px; font-weight: 700; fill: var(--gold); text-anchor: middle; }
+  footer { margin-top: 20px; font-size: 12px; color: var(--label3); line-height: 1.7; }
+  .pill { display:inline-block; background:var(--brand-soft); color:var(--brand); border-radius:999px; padding:2px 8px; font-size:11px; font-weight:600; margin-right:6px; }
+  .placeholder { display:flex; align-items:center; justify-content:center; height: 300px; border:2px dashed var(--unknown-line); border-radius:14px; color:var(--label3); font-size:14px; text-align:center; line-height:1.8; background:var(--floor); padding: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">FOOD MAP · 中区 / 东区二楼 · 平面图草稿 v0.1</div>
+    <h1>五个区域 + 门厅的平面示意</h1>
+    <p>依据 2026-12-20 拍的 79 张照片和 6 段视频（<span class="pill">A 附加区</span><span class="pill">B 厚德苑（左上）</span><span class="pill">C 博学苑（右下）</span><span class="pill">D 东区二楼</span><span class="pill">E 中区门厅</span><span class="pill">F 中区外围</span>）。<b>墙、门、楼梯、桌椅位置都是示意</b>；档口顺序按视频画面从左到右排，带 * 的或灰色块表示视频没拍清 / 待补，位置和数量都可能不准。不是测绘，是给你对照现场改的底稿。</p>
+    <div class="legend">
+      <span class="lg-stall"><i></i>已确认档口（视频里读到的店名）</span>
+      <span class="lg-unknown"><i></i>未拍清 / 待补档口</span>
+      <span class="lg-table"><i></i>桌椅 / 用餐区</span>
+      <span class="lg-green"><i></i>柱子 / 绿植</span>
+      <span class="lg-green"><i style="background:#fff2d6;border-color:#b29358;border-style:dashed"></i>服务台 / 广告牌 / 设施</span>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- E 中区门厅 -->
+    <section class="card">
+      <h2>E · 中区门厅</h2>
+      <p class="meta">视频 E（5s）、照片 #16 #71 #74 #76。<b>四个苑的入口都在这</b>；照片里 4 个牌子方位：厚德苑（左上）、创新苑（右上，楼梯旁）、求实苑（左下）、博学苑（右下）。</p>
+      <svg viewBox="0 0 660 420" role="img" aria-label="中区门厅平面草稿">
+        <rect x="14" y="14" width="632" height="392" rx="18" class="floor"/>
+        <!-- top wall signage -->
+        <rect x="36" y="34" width="128" height="34" rx="8" class="service"/>
+        <text x="100" y="56" class="t sm">厚德苑（左上）</text>
+        <text x="330" y="48" class="room">中区门厅</text>
+        <text x="330" y="66" class="sub">门厅 · 四苑入口 / 楼梯 / 饮品小吃</text>
+        <!-- left wall shops -->
+        <rect x="36" y="96" width="132" height="58" rx="8" class="stall"/>
+        <text x="102" y="122" class="t">茶瀑布</text>
+        <text x="102" y="139" class="sub">原叶鲜奶茶</text>
+        <rect x="36" y="162" width="132" height="52" rx="8" class="stall"/>
+        <text x="102" y="193" class="t">水果先生</text>
+        <rect x="36" y="222" width="132" height="48" rx="8" class="stall"/>
+        <text x="102" y="251" class="t">麦可Cake</text>
+        <!-- service / desk -->
+        <rect x="250" y="150" width="150" height="52" rx="10" class="service"/>
+        <text x="325" y="174" class="t sm">服务台 / 晨光图文</text>
+        <text x="325" y="191" class="sub">广告屏 · 立牌</text>
+        <!-- stairs right -->
+        <rect x="490" y="96" width="108" height="156" rx="8" class="stair"/>
+        <g stroke="#B9B9B4" stroke-width="1.4" fill="none">
+          <path d="M502 112 H586 M502 128 H586 M502 144 H586 M502 160 H586 M502 176 H586 M502 192 H586 M502 208 H586 M502 224 H586"/>
+        </g>
+        <path d="M544 246 V120" stroke="#025394" stroke-width="2.4" fill="none"/>
+        <path d="M536 132 L544 120 L552 132" stroke="#025394" stroke-width="2.4" fill="none"/>
+        <text x="544" y="84" class="t">创新苑（右上）</text>
+        <text x="544" y="272" class="sub">楼梯上 2F</text>
+        <!-- doors -->
+        <rect x="214" y="304" width="150" height="68" rx="10" class="door"/>
+        <text x="289" y="333" class="t">求实苑（左下）</text>
+        <text x="289" y="351" class="sub">门洞 · 入口在门厅左下</text>
+        <rect x="438" y="304" width="150" height="68" rx="10" class="door"/>
+        <text x="513" y="333" class="t">博学苑（右下）</text>
+        <text x="513" y="351" class="sub">门洞 · 入口在门厅右下</text>
+        <!-- main entrance -->
+        <path d="M330 396 V368" stroke="#025394" stroke-width="2.4" fill="none"/>
+        <path d="M322 378 L330 366 L338 378" stroke="#025394" stroke-width="2.4" fill="none"/>
+        <text x="330" y="384" class="arrow-label">主入口</text>
+        <!-- glass / exterior side note -->
+        <text x="600" y="330" class="note" text-anchor="end">外侧玻璃 → 中区外围</text>
+      </svg>
+    </section>
+
+    <!-- A 中区附加 -->
+    <section class="card">
+      <h2>A · 中区附加</h2>
+      <p class="meta">视频 A（9s）、照片 #1–#20 一带。长条大厅：一侧是连排档口（从盖码饭到唯客多），另一侧靠玻璃墙能看到 <b>绿叶 / 明视达眼镜</b>（中区外围）。</p>
+      <svg viewBox="0 0 660 420" role="img" aria-label="中区附加平面草稿">
+        <rect x="14" y="14" width="632" height="392" rx="18" class="floor"/>
+        <text x="330" y="40" class="slogan">中区附加 · 连排档口大厅</text>
+        <!-- top wall stalls -->
+        <g>
+          <rect x="26" y="62" width="84" height="58" rx="8" class="stall"/><text x="68" y="86" class="t xs">大碗盖码饭*</text>
+          <rect x="114" y="62" width="84" height="58" rx="8" class="stall"/><text x="156" y="86" class="t xs">赣味小炒</text>
+          <rect x="202" y="62" width="84" height="58" rx="8" class="stall"/><text x="244" y="86" class="t xs">茶泡饭</text>
+          <rect x="290" y="62" width="84" height="58" rx="8" class="stall"/><text x="332" y="86" class="t xs">热卤拌饭</text>
+          <rect x="378" y="62" width="84" height="58" rx="8" class="stall"/><text x="420" y="86" class="t xs">好面道*</text>
+          <rect x="466" y="62" width="84" height="58" rx="8" class="unknown"/><text x="508" y="86" class="t xs" style="fill:#6C6C70">待补</text>
+          <rect x="554" y="62" width="72" height="58" rx="8" class="stall"/><text x="590" y="80" class="t xs">唯客多</text><text x="590" y="96" class="t xs">东方汉堡</text>
+        </g>
+        <!-- left wall stalls -->
+        <rect x="26" y="140" width="118" height="54" rx="8" class="stall"/>
+        <text x="85" y="164" class="t">好饭先生</text>
+        <text x="85" y="181" class="sub">烧卤饭</text>
+        <rect x="26" y="202" width="118" height="50" rx="8" class="stall"/>
+        <text x="85" y="232" class="t">味真香烧卤</text>
+        <!-- island -->
+        <rect x="218" y="226" width="164" height="44" rx="8" class="service"/>
+        <text x="300" y="246" class="t sm">快乐自选菜（中岛）*</text>
+        <text x="300" y="261" class="sub">自选称重</text>
+        <!-- tables -->
+        <g>
+          <rect x="150" y="140" width="240" height="18" rx="4" class="table"/><rect x="150" y="164" width="240" height="10" rx="4" class="benches"/><rect x="150" y="114" width="240" height="10" rx="4" class="benches"/>
+          <rect x="420" y="140" width="130" height="18" rx="4" class="table"/><rect x="420" y="164" width="130" height="10" rx="4" class="benches"/>
+          <rect x="150" y="290" width="250" height="18" rx="4" class="table"/><rect x="150" y="314" width="250" height="10" rx="4" class="benches"/>
+          <rect x="150" y="264" width="250" height="10" rx="4" class="benches"/>
+          <circle cx="470" cy="222" r="26" class="table"/><circle cx="530" cy="270" r="24" class="table"/>
+          <circle cx="470" cy="222" r="34" class="benches" style="fill:none"/>
+        </g>
+        <!-- right glass wall -->
+        <rect x="548" y="132" width="78" height="222" rx="8" class="glass"/>
+        <text x="587" y="152" class="sub">玻璃墙</text>
+        <text x="587" y="172" class="t xs">绿叶</text>
+        <text x="587" y="190" class="sub">Green Leaf</text>
+        <text x="587" y="222" class="t xs">明视达眼镜</text>
+        <text x="587" y="240" class="sub">中区外围</text>
+        <!-- entrance corridor -->
+        <rect x="26" y="292" width="100" height="86" rx="8" class="stair"/>
+        <text x="76" y="330" class="t sm">入口走廊</text>
+        <text x="76" y="346" class="sub">（视频起点）</text>
+        <path d="M150 394 V340" stroke="#025394" stroke-width="2.4" fill="none"/>
+        <path d="M142 350 L150 338 L158 350" stroke="#025394" stroke-width="2.4" fill="none"/>
+        <text x="150" y="388" class="arrow-label">入口</text>
+      </svg>
+    </section>
+
+    <!-- B 厚德苑 -->
+    <section class="card">
+      <h2>B · 厚德苑（左上）</h2>
+      <p class="meta">视频 B（10s）。亮白吊顶 + 圆角卡座：<b>汤布布</b>、<b>擂椒拌饭·土豆泥拌饭</b>、<b>香鸡排</b>、<b>大碗盖码饭</b>，中间横着 <b>自选菜 1.98元/两</b>；尽头有“食聚湖工大 味暖追梦人”墙。</p>
+      <svg viewBox="0 0 660 420" role="img" aria-label="厚德苑左上平面草稿">
+        <rect x="14" y="14" width="632" height="392" rx="18" class="floor"/>
+        <text x="520" y="44" class="slogan">食聚湖工大 · 味暖追梦人</text>
+        <!-- top stalls -->
+        <rect x="30" y="58" width="132" height="64" rx="8" class="stall"/>
+        <text x="96" y="86" class="t">汤布布</text><text x="96" y="103" class="sub">汤 · 麻辣烫</text>
+        <rect x="170" y="58" width="176" height="64" rx="8" class="stall"/>
+        <text x="258" y="84" class="t">擂椒拌饭</text><text x="258" y="101" class="sub">· 土豆泥拌饭 ·</text>
+        <rect x="354" y="58" width="124" height="64" rx="8" class="stall"/>
+        <text x="416" y="86" class="t">香鸡排</text><text x="416" y="103" class="sub">炸鸡 / 小吃</text>
+        <rect x="486" y="58" width="140" height="64" rx="8" class="stall"/>
+        <text x="556" y="86" class="t">大碗盖码饭</text><text x="556" y="103" class="sub">-</text>
+        <!-- self-select island -->
+        <rect x="60" y="192" width="236" height="58" rx="10" class="service"/>
+        <text x="178" y="214" class="t">自选菜 1.98元/两</text>
+        <text x="178" y="231" class="sub">长条岛台 · 荤素同价</text>
+        <!-- high table + seating -->
+        <rect x="420" y="150" width="180" height="34" rx="8" class="table"/>
+        <rect x="420" y="192" width="180" height="20" rx="6" class="benches"/>
+        <text x="510" y="172" class="sub">靠窗高脚桌</text>
+        <!-- booths -->
+        <rect x="128" y="282" width="180" height="22" rx="8" class="benches"/>
+        <rect x="128" y="314" width="180" height="46" rx="10" class="table"/>
+        <rect x="128" y="370" width="180" height="20" rx="8" class="benches"/>
+        <rect x="346" y="286" width="150" height="22" rx="8" class="benches"/>
+        <circle cx="421" cy="350" r="32" class="table"/>
+        <text x="421" y="354" class="sub">圆桌</text>
+        <!-- plant -->
+        <rect x="60" y="300" width="34" height="80" rx="8" class="column"/>
+        <text x="77" y="346" class="sub" style="fill:#2F855A">绿植</text>
+        <!-- entrance -->
+        <rect x="30" y="290" width="88" height="90" rx="8" class="stair"/>
+        <text x="74" y="330" class="t sm">入口走廊</text>
+        <text x="74" y="346" class="sub">（小心碰头）</text>
+      </svg>
+    </section>
+
+    <!-- C 博学苑 -->
+    <section class="card">
+      <h2>C · 博学苑（右下）</h2>
+      <p class="meta">视频 C（8s）。白墙绿线吊顶 + 绿色柱子 + 浅蓝瓷砖长吧台：<b>大武汉热干面 → 千层饼 → 营养粥 → 猪肘面·杀猪粉 → 铁板厨房* → 柳州螺蛳粉*</b>；尽头灰色折叠门。</p>
+      <svg viewBox="0 0 660 420" role="img" aria-label="博学苑右下平面草稿">
+        <rect x="14" y="14" width="632" height="392" rx="18" class="floor"/>
+        <!-- left wall stalls (top to bottom) -->
+        <rect x="28" y="34" width="128" height="62" rx="8" class="stall"/><text x="92" y="62" class="t sm">大武汉热干面</text><text x="92" y="79" class="sub">热干面 / 粉</text>
+        <rect x="28" y="102" width="128" height="58" rx="8" class="stall"/><text x="92" y="128" class="t">千层饼</text><text x="92" y="145" class="sub">饼类</text>
+        <rect x="28" y="166" width="128" height="58" rx="8" class="stall"/><text x="92" y="190" class="t xs">佳佳健康</text><text x="92" y="204" class="t xs">营养粥</text><text x="92" y="218" class="sub">粥 / 饮品</text>
+        <rect x="28" y="230" width="128" height="58" rx="8" class="stall"/><text x="92" y="254" class="t sm">猪肘面·杀猪粉</text><text x="92" y="270" class="sub">米疆疆 / 诸小鲜</text>
+        <rect x="28" y="294" width="128" height="52" rx="8" class="unknown"/><text x="92" y="314" class="t xs" style="fill:#6C6C70">铁板厨房*</text><text x="92" y="328" class="t xs" style="fill:#6C6C70">柳州螺蛳粉*</text><text x="92" y="341" class="sub">顺序待确认</text>
+        <!-- light blue counter strip -->
+        <rect x="160" y="30" width="16" height="322" rx="4" fill="#D8EEF5" stroke="#9CC8EA" stroke-width="1"/>
+        <!-- green columns -->
+        <rect x="190" y="60" width="22" height="22" class="column"/><rect x="190" y="196" width="22" height="22" class="column"/><rect x="190" y="330" width="22" height="22" class="column"/>
+        <!-- long tables -->
+        <g>
+          <rect x="250" y="70" width="250" height="20" rx="4" class="table"/><rect x="250" y="98" width="250" height="10" rx="4" class="benches"/><rect x="250" y="44" width="250" height="10" rx="4" class="benches"/>
+          <rect x="250" y="160" width="250" height="20" rx="4" class="table"/><rect x="250" y="188" width="250" height="10" rx="4" class="benches"/><rect x="250" y="134" width="250" height="10" rx="4" class="benches"/>
+          <rect x="250" y="250" width="250" height="20" rx="4" class="table"/><rect x="250" y="278" width="250" height="10" rx="4" class="benches"/><rect x="250" y="224" width="250" height="10" rx="4" class="benches"/>
+          <rect x="250" y="340" width="250" height="20" rx="4" class="table"/><rect x="250" y="368" width="250" height="10" rx="4" class="benches"/>
+        </g>
+        <!-- far end doors -->
+        <rect x="548" y="34" width="76" height="150" rx="8" class="door"/>
+        <text x="586" y="102" class="t sm">灰色</text><text x="586" y="120" class="t sm">折叠门</text>
+        <text x="586" y="138" class="sub">尽头 / 出口</text>
+        <!-- entrance -->
+        <path d="M560 394 V350" stroke="#025394" stroke-width="2.4" fill="none"/>
+        <path d="M552 360 L560 348 L568 360" stroke="#025394" stroke-width="2.4" fill="none"/>
+        <text x="560" y="388" class="arrow-label">入口</text>
+        <!-- slogan -->
+        <text x="380" y="398" class="sub">绿线吊顶 · 浅蓝瓷砖长吧台 · 白色长桌</text>
+      </svg>
+    </section>
+
+    <!-- D 东区二楼 -->
+    <section class="card">
+      <h2>D · 东区二楼</h2>
+      <p class="meta">视频 D（28s）。格纹桌布 + 砖砌台面的老式大厅：一排档口（有一个写着 <b>维护中</b>），尽头靠窗是 <b>JNB飓牛堡</b>；另一侧有红招牌档口。</p>
+      <svg viewBox="0 0 660 420" role="img" aria-label="东区二楼平面草稿">
+        <rect x="14" y="14" width="632" height="392" rx="18" class="floor"/>
+        <text x="330" y="42" class="room">东区二楼 · 档口 + 格纹桌布大厅</text>
+        <!-- top counters -->
+        <rect x="40" y="64" width="170" height="58" rx="8" class="unknown"/><text x="125" y="88" class="t sm" style="fill:#6C6C70">维护中</text><text x="125" y="105" class="sub">（视频里亮灯但没营业）</text>
+        <rect x="216" y="64" width="170" height="58" rx="8" class="unknown"/><text x="301" y="86" class="t xs" style="fill:#6C6C70">未拍清档口</text><text x="301" y="102" class="sub">（砖砌台面）</text>
+        <rect x="392" y="64" width="110" height="58" rx="8" class="unknown"/><text x="447" y="86" class="t xs" style="fill:#6C6C70">待补</text>
+        <rect x="508" y="64" width="120" height="58" rx="8" class="stall"/><text x="568" y="86" class="t sm">JNB飓牛堡</text><text x="568" y="103" class="sub">汉堡 / 炸鸡</text>
+        <!-- brick island -->
+        <rect x="56" y="168" width="150" height="54" rx="6" fill="#F4E9E2" stroke="#B99C8C" stroke-width="1.4"/>
+        <text x="131" y="192" class="t sm">砖砌台面</text><text x="131" y="208" class="sub">（维护中一侧）</text>
+        <!-- checkered tables -->
+        <g>
+          <rect x="250" y="160" width="110" height="62" rx="8" class="table"/><rect x="250" y="160" width="110" height="62" rx="8" fill="none" stroke="#C9C9C4" stroke-dasharray="3 3"/>
+          <rect x="388" y="160" width="110" height="62" rx="8" class="table"/><rect x="388" y="160" width="110" height="62" rx="8" fill="none" stroke="#C9C9C4" stroke-dasharray="3 3"/>
+          <rect x="526" y="160" width="84" height="62" rx="8" class="table"/>
+          <rect x="250" y="252" width="110" height="62" rx="8" class="table"/>
+          <rect x="388" y="252" width="110" height="62" rx="8" class="table"/>
+          <rect x="526" y="252" width="84" height="62" rx="8" class="table"/>
+          <text x="330" y="320" class="sub">格纹桌布餐桌</text>
+        </g>
+        <!-- far right windows -->
+        <rect x="614" y="46" width="20" height="330" rx="6" class="glass"/>
+        <text x="600" y="392" class="sub" text-anchor="end">右侧是窗 / 靠窗档口</text>
+        <!-- entrance corridor -->
+        <rect x="40" y="270" width="150" height="106" rx="8" class="stair"/>
+        <text x="115" y="314" class="t sm">入口走廊</text>
+        <text x="115" y="332" class="sub">（视频起点）</text>
+        <path d="M200 394 V360" stroke="#025394" stroke-width="2.4" fill="none"/>
+        <path d="M192 370 L200 358 L208 370" stroke="#025394" stroke-width="2.4" fill="none"/>
+        <text x="200" y="388" class="arrow-label">入口</text>
+      </svg>
+    </section>
+
+    <!-- F 中区外围 -->
+    <section class="card">
+      <h2>F · 中区外围（街铺）</h2>
+      <p class="meta">视频 F（6s）。室外一排沿街商铺，从视频左到右：<b>港饮之港 → 豪大鸡排 → 果香四季 → 文昌卤味 → 味觉面馆 → 明视达眼镜 → 塔斯汀 → B-LINE 流行线 → 绿叶</b>（顺序大致连续，门店宽度未测）。</p>
+      <svg viewBox="0 0 660 420" role="img" aria-label="中区外围街铺平面草稿">
+        <rect x="14" y="14" width="632" height="392" rx="18" class="floor"/>
+        <text x="330" y="42" class="room">中区外围 · 沿街铺面</text>
+        <!-- shop row -->
+        <g>
+          <rect x="26" y="80" width="95" height="120" rx="8" class="stall"/><text x="73" y="134" class="t xs">港饮之港</text>
+          <rect x="126" y="80" width="95" height="120" rx="8" class="stall"/><text x="173" y="134" class="t xs">豪大鸡排</text>
+          <rect x="226" y="80" width="95" height="120" rx="8" class="stall"/><text x="273" y="134" class="t xs">果香四季</text>
+          <rect x="326" y="80" width="95" height="120" rx="8" class="stall"/><text x="373" y="134" class="t xs">文昌卤味</text>
+          <rect x="426" y="80" width="95" height="120" rx="8" class="stall"/><text x="473" y="134" class="t xs">味觉面馆</text>
+          <rect x="526" y="80" width="95" height="120" rx="8" class="stall"/><text x="573" y="134" class="t xs">明视达眼镜</text>
+        </g>
+        <g>
+          <rect x="126" y="212" width="120" height="110" rx="8" class="stall"/><text x="186" y="264" class="t sm">塔斯汀</text><text x="186" y="282" class="sub">中国汉堡</text>
+          <rect x="252" y="212" width="120" height="110" rx="8" class="stall"/><text x="312" y="262" class="t sm">B-LINE</text><text x="312" y="280" class="sub">流行线</text>
+          <rect x="378" y="212" width="110" height="110" rx="8" class="stall"/><text x="433" y="264" class="t sm">绿叶</text><text x="433" y="282" class="sub">Green Leaf</text>
+        </g>
+        <!-- sidewalk -->
+        <rect x="26" y="336" width="595" height="40" rx="8" fill="#EFEDE8" stroke="#D8D3C8" stroke-width="1"/>
+        <text x="330" y="361" class="sub">人行道 / 通行方向：视频从右往左拍</text>
+        <path d="M590 356 H70" stroke="#B29358" stroke-width="2" stroke-dasharray="7 5" fill="none"/>
+        <path d="M82 349 L68 356 L82 363" stroke="#B29358" stroke-width="2" fill="none"/>
+        <text x="330" y="394" class="sub">街铺门头紧挨人行道；部分门店在室内一侧（见 A 区玻璃墙外）</text>
+      </svg>
+    </section>
+
+    <!-- 创新苑 占位 -->
+    <section class="card">
+      <h2>创新苑（右上）· 待补</h2>
+      <p class="meta">门厅 #74 的楼梯右侧看到竖牌「创新苑」；本批 79 张照片和 6 段视频里没有明确的创新苑大厅画面。</p>
+      <div class="placeholder">
+        还没拍到创新苑大厅的档口和座位区。<br>
+        如果之后有照片/视频，补到 sources/ 里，<br>我再把这张平面图补上。
+      </div>
+    </section>
+
+    <!-- 求实苑 占位 -->
+    <section class="card">
+      <h2>求实苑（左下）· 暂缓</h2>
+      <p class="meta">门厅 #71 #74 看到门楣「求实苑」；对应素材在邓爷那批缩略图里，按你的要求先不做。</p>
+      <div class="placeholder">
+        邓爷拍的求实苑照片只有 210px 缩略图，<br>
+        等拿到原图后再做平面图。
+      </div>
+    </section>
+
+  </div>
+
+  <footer>
+    草稿说明：①这是根据视频截图目测画的<b>示意</b>，不是测绘图，桌椅数量/通道宽/柱子位置都可能不准；②带 * 的档口顺序或归属是推断；③灰色块 = 视频没扫清、留给现场校对后补；④如果哪一格位置不对，直接告诉我“X 在 Y 的左边/对面”我就改。素材：`sources/filehelper-2026-12-20/`、`sources/videos-2026-12-20/`。
+  </footer>
+</div>
+</body>
+</html>

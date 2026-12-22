@@ -17,3 +17,7 @@ Thumbs.db
 # 测试临时截图
 tools/web-check/smoke.png
 tools/web-check/out*.png
+
+# 原始素材（照片/视频/含个人信息的截图，不入公开仓库）
+projects/food-map-v2/sources/
+
