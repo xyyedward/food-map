@@ -28,10 +28,10 @@ python -m http.server 5174
 ## 路由
 `#/home` `#/onboarding` `#/rank` `#/map` `#/mine` `#/profile` `#/record` `#/feedback` `#/stall/<stallId>` `#/dish/<encodeURIComponent('s16|招牌鲜肉小笼包')>`
 
-## 试用（v3 发放）
+## 试用（v4 发放）
 - 试用链接：https://xyyedward.github.io/food-map-demo/
 - 使用手册：https://xyyedward.github.io/food-map-demo/guide.html（源文件 `projects/food-map-v2/pages/guide.html`，内联 CSS，截图走 jsdmirror `guide-assets/home.png`）
-- 反馈页：https://xyyedward.github.io/food-map-demo/feedback.html（源文件 `projects/food-map-v2/pages/feedback.html`；填完生成一段文字、复制后微信发作者；**不自动上传**——试过 ntfy.sh，浏览器跨源 POST 被服务端 403 拦截（`origin: ntlb`），所以改为零依赖的复制方案）
+- 反馈页：https://xyyedward.github.io/food-map-demo/feedback.html（源文件 `projects/food-map-v2/pages/feedback.html`；填完生成一段文字，可复制或下载 .txt 文件，用微信 / QQ / 邮件或直接发回收到链接的聊天窗口；**不自动上传**——试过 ntfy.sh，浏览器跨源 POST 被服务端 403 拦截（`origin: ntlb`），所以改为零依赖的复制/下载方案）
 - 收件箱页已废弃删除；`deploy-demo.mjs` 会把 `pages/` 下所有文件复制进 `.scratch/demo-deploy/`，发布时需同步到 `food-map-demo` 仓库（GitHub Contents API 或 git push 均可）。
 - 加载方式（2026-12-18 定）：入口 `index.html` 在 GitHub Pages；`index.html` 里的 CSS/JS/数据与 `window.__PHOTO_BASE` 指向 **国内 jsdmirror CDN**（`https://cdn.jsdmirror.com/gh/xyyedward/food-map-demo@main/...`），图片也走该镜像。实测 FCP ≈1.4s、无 console 错误。
 - `projects/food-map-v2/deploy-demo.mjs` 组装 `.scratch/demo-deploy`：把 index.html 改成绝对镜像 URL + `window.__PHOTO_BASE='https://cdn.jsdmirror.com/gh/xyyedward/food-map-demo@main/assets/'`；仓库 https://github.com/xyyedward/food-map-demo（公开）；完整源码/PRD 在公开仓库 https://github.com/xyyedward/food-map。
