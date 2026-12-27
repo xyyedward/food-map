@@ -1,5 +1,6 @@
-/* 吃什么 · 共享评价（CloudBase JS SDK v3 / PG）
-   只做一件事：匿名读取 visible 评价 + 通过 submit_review RPC 提交/修改本设备评价。
+/* 吃什么 · 共享评价 + 匿名反馈（CloudBase JS SDK v3 / PG）
+   评价：匿名读取 visible 评价 + 通过 submit_review RPC 提交/修改本设备评价。
+   反馈：只写不读，通过 submit_feedback RPC 追加一行；没有公开的 select 权限。
    失败/未配置时静默降级，页面继续使用本机 localStorage。 */
 (function () {
   'use strict';
@@ -92,11 +93,26 @@
     return { ok: true, data };
   }
 
+  /* 反馈只写不读：kind = 'app'（App 内「写几句」）或 'page'（独立反馈页）。 */
+  async function submitFeedback({ kind, content }) {
+    if (!db) return { ok: false, error: 'not-ready' };
+    const res = await db.rpc('submit_feedback', {
+      p_kind: kind === 'page' ? 'page' : 'app',
+      p_device_id: getDeviceId(),
+      p_content: content || {},
+    });
+    if (res && res.error) return { ok: false, error: res.error };
+    const data = res && res.data;
+    const row = Array.isArray(data) ? data[0] : data;
+    return { ok: true, data: row ? { id: row.id, createdAt: row.created_at } : null };
+  }
+
   window.FoodMapShare = {
     getDeviceId,
     init,
     listAll,
     submitReview,
+    submitFeedback,
     config: cfg ? { env: cfg.env, region: cfg.region || 'ap-shanghai' } : null,
   };
 })();

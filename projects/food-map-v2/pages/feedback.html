@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f2f2f7">
 <link rel="icon" href="data:,">
 <title>给我反馈 · 吃什么</title>
-<meta name="description" content="吃什么 · 试用反馈：20 秒，几个选项 + 想说的话。生成文字或文件后，用微信 / QQ / 邮件发回作者都行。"> 
+<meta name="description" content="吃什么 · 试用反馈：20 秒，几个选项 + 想说的话。可以匿名提交到云端，也可以生成文字或文件发回作者。">
 <style>
   :root { --bg:#f2f2f7; --card:#fff; --ink:#1c1c1e; --label2:#6c6c70; --label3:#8e8e93; --brand:#025394; --line:rgba(60,60,67,.1); --fill:#f2f2f7; }
   * { box-sizing: border-box; }
@@ -29,6 +29,7 @@
   .hint { margin: 6px 0 0; font-size: 12px; color: var(--label3); }
   .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 10px; padding: 0 16px; border-radius: 12px; border: 1px solid transparent; background: var(--brand); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; text-decoration: none; }
   .btn.ghost { background: #fff; color: var(--brand); border-color: var(--line); }
+  .btn:disabled { opacity: .45; cursor: default; }
   .status { margin: 12px 0 0; font-size: 14px; min-height: 20px; color: var(--label2); }
   .status.ok { color: #0a7a3d; }
   .out { margin-top: 10px; }
@@ -41,7 +42,7 @@
 <div class="wrap">
   <a class="back" href="guide.html">← 使用手册</a>
   <h1>用得怎么样？</h1>
-  <p class="sub">20 秒，几个选项 + 想说的话。填完点一下复制，或者下载反馈文件，用微信 / QQ / 邮件发回给我都行——不用加我微信。</p>
+  <p class="sub">20 秒，几个选项 + 想说的话。填完可以点「匿名提交到云端」直接发给我；也可以复制文字或下载文件，用微信 / QQ / 邮件发回——不用加我微信。</p>
 
   <form id="f" novalidate>
     <section class="card">
@@ -102,8 +103,10 @@
       <h2>留个联系方式（可选）</h2>
       <input type="text" id="q-contact" maxlength="50" placeholder="微信号 / QQ / 邮箱 / 昵称都行，方便我多问两句">
       <p class="hint">不想留可以不填。</p>
-      <button class="btn" type="submit" id="send">生成并复制反馈</button>
-      <p class="status" id="status" role="status">填好后点上面的按钮，会自动复制一段文字；用微信 / QQ / 邮件，或直接发回你收到链接的那个聊天窗口都行。</p>
+      <button class="btn" type="button" id="send-cloud" disabled>云端连接中…</button>
+      <p class="hint" id="cloud-hint">点「匿名提交到云端」会把上面的选项和文字上传到开发者的 CloudBase（腾讯云上海）；随机设备编号只用于防刷。称呼 / 联系方式可以留空，填了也会一起上传。也可以在填好后点下面的「生成并复制」发我。</p>
+      <button class="btn ghost" type="submit" id="send">生成并复制反馈（不上传）</button>
+      <p class="status" id="status" role="status">点「生成并复制」会自动复制一段文字；用微信 / QQ / 邮件，或直接发回你收到链接的那个聊天窗口都行。</p>
       <div class="out" id="out" hidden>
         <textarea id="out-text" readonly></textarea>
         <div class="btn-row">
@@ -114,19 +117,24 @@
     </section>
   </form>
 
-  <p class="foot">这个页面不会上传你的内容：文字只在本机生成，由你复制或下载后发给作者。</p>
+  <p class="foot">只有你主动点「匿名提交到云端」才会上传；「生成并复制 / 下载」只在本机生成，不上传。</p>
 </div>
 <script>
 (function () {
   var status = document.getElementById('status');
   var out = document.getElementById('out');
   var outText = document.getElementById('out-text');
+  var cloudBtn = document.getElementById('send-cloud');
+  var cloudHint = document.getElementById('cloud-hint');
+  var cloudState = 'loading'; // loading / unavailable / ready / sending / sent
+  var cloudModule = null;
 
   function pick(name) {
     var el = document.querySelector('input[name="' + name + '"]:checked');
     return el ? el.value : '';
   }
   function pad(n) { return String(n).padStart(2, '0'); }
+  function val(id) { return document.getElementById(id).value.trim(); }
   function buildText() {
     var v = function (id) { return document.getElementById(id).value.trim(); };
     var d = new Date();
@@ -185,6 +193,62 @@
       status.className = 'status';
     }
   }
+  function buildPayload() {
+    return {
+      name: val('q-name').slice(0, 30),
+      meals: pick('meals'),
+      accuracy: pick('acc'),
+      smooth: pick('smooth'),
+      good: val('q-good').slice(0, 500),
+      wish: val('q-wish').slice(0, 300),
+      cont: pick('cont'),
+      contact: val('q-contact').slice(0, 50)
+    };
+  }
+  function cloudErrText(err) {
+    var s = err && (err.message || err.error || err.code) ? String(err.message || err.error || err.code) : '';
+    if (/too_fast/i.test(s)) return '提交太快了，请等半分钟再试';
+    if (/content_too_long|field_too_long/i.test(s)) return '内容太长，请精简一下';
+    return '';
+  }
+  function paintCloud() {
+    if (cloudState === 'loading') { cloudBtn.disabled = true; cloudBtn.textContent = '云端连接中…'; }
+    else if (cloudState === 'unavailable') { cloudBtn.disabled = true; cloudBtn.textContent = '匿名提交到云端（当前入口不可用）'; }
+    else if (cloudState === 'ready') { cloudBtn.disabled = false; cloudBtn.textContent = '匿名提交到云端'; }
+    else if (cloudState === 'sending') { cloudBtn.disabled = true; cloudBtn.textContent = '正在提交…'; }
+    else if (cloudState === 'sent') { cloudBtn.disabled = true; cloudBtn.textContent = '已提交到云端 ✓'; }
+  }
+  function markUnavailable(msg) {
+    cloudState = 'unavailable'; paintCloud();
+    if (cloudHint) cloudHint.textContent = msg;
+  }
+  function afterEdit() {
+    if (cloudState !== 'sent') return;
+    cloudState = 'ready'; paintCloud();
+    status.textContent = '内容改过了：再点「匿名提交到云端」可以提交最新版本。';
+    status.className = 'status';
+  }
+  cloudBtn.addEventListener('click', function () {
+    if (cloudState !== 'ready' || !cloudModule) return;
+    cloudState = 'sending'; paintCloud();
+    status.textContent = '正在匿名提交到云端…'; status.className = 'status';
+    cloudModule.submitFeedback({ kind: 'page', content: buildPayload() }).then(function (res) {
+      if (res && res.ok) {
+        cloudState = 'sent'; paintCloud();
+        status.textContent = '已提交到云端，谢谢你！想留一份可以再复制或下载。'; status.className = 'status ok';
+      } else {
+        cloudState = 'ready'; paintCloud();
+        var extra = cloudErrText(res && res.error);
+        status.textContent = '没提交成功' + (extra ? '（' + extra + '）' : '') + '。可以稍后再试，或点下面的「生成并复制 / 下载」发我。';
+        status.className = 'status';
+      }
+    }).catch(function () {
+      cloudState = 'ready'; paintCloud();
+      status.textContent = '没提交成功（网络或服务暂时不可用）。可以稍后再试，或点下面的「生成并复制 / 下载」发我。';
+      status.className = 'status';
+    });
+  });
+  document.getElementById('f').addEventListener('input', afterEdit);
   document.getElementById('f').addEventListener('submit', function (e) {
     e.preventDefault();
     copyText(buildText());
@@ -193,6 +257,34 @@
     copyText(outText.value || buildText());
   });
   document.getElementById('download').addEventListener('click', downloadFeedback);
+
+  /* 云端模块：本地源文件在 ../app/，CloudBase 部署后与反馈页同目录（./） */
+  (function loadCloud() {
+    function begin() {
+      var sh = window.FoodMapShare;
+      if (!sh || typeof sh.submitFeedback !== 'function') {
+        markUnavailable('当前入口没加载到云端模块；可以用下面的「生成并复制 / 下载」发我。');
+        return;
+      }
+      sh.init().then(function (r) {
+        if (r && r.ready) { cloudModule = sh; cloudState = 'ready'; paintCloud(); }
+        else markUnavailable('当前入口没有连上云端（免费版只支持 CloudBase 正式域名）。可以用下面的「生成并复制 / 下载」发我。');
+      }).catch(function () {
+        markUnavailable('云端暂时连不上；可以用下面的「生成并复制 / 下载」发我。');
+      });
+    }
+    var base = /\/pages\/[^/]+$/.test(location.pathname) ? '../app/' : './';
+    var files = ['vendor/cloudbase.full.js', 'cloudbase-config.js', 'share.js'];
+    var i = 0;
+    (function next() {
+      if (i >= files.length) { begin(); return; }
+      var s = document.createElement('script');
+      s.src = base + files[i++];
+      s.onload = next;
+      s.onerror = function () { begin(); };
+      document.head.appendChild(s);
+    })();
+  })();
 })();
 </script>
 </body>

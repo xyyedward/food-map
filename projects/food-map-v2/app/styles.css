@@ -212,6 +212,8 @@ img { display: block; }
 .pill-open i, .dot-open { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
 .pill-open.closed { color: var(--label-2); }
 .pill-open.closed i { background: var(--label-3); }
+.pill-open.unknown { color: var(--label-2); }
+.pill-open.unknown i { background: #c77c02; }
 
 .rec-body { padding: 11px 14px 12px; }
 .rec-body h3 { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.25; }

@@ -31,14 +31,14 @@ python -m http.server 5174
 ## 试用（v4 发放；2026-12-27 起入口是 CloudBase 域名）
 - **试用链接（发给同学）**：https://food-map-d7gsbvcn21934e08a-1574900673.tcloudbaseapp.com/foodmap-web4/ （**不要发 GitHub Pages 链接**，那里是纯本地版回退、不共享评价）
 - 使用手册：https://food-map-d7gsbvcn21934e08a-1574900673.tcloudbaseapp.com/foodmap-web4/guide.html （源文件 `projects/food-map-v2/pages/guide.html`，内联 CSS，截图 `guide-assets/home.png`）
-- 反馈页：https://food-map-d7gsbvcn21934e08a-1574900673.tcloudbaseapp.com/foodmap-web4/feedback.html （源文件 `projects/food-map-v2/pages/feedback.html`；填完生成一段文字，可复制或下载 .txt 文件，用微信 / QQ / 邮件或直接发回收到链接的聊天窗口；**不自动上传**——试过 ntfy.sh，浏览器跨源 POST 被服务端 403 拦截（`origin: ntlb`），所以改为零依赖的复制/下载方案）
+- 反馈页：https://food-map-d7gsbvcn21934e08a-1574900673.tcloudbaseapp.com/foodmap-web4/feedback.html （源文件 `projects/food-map-v2/pages/feedback.html`；2026-12-27 起可点「匿名提交到云端」，走 CloudBase `submit_feedback()` RPC，写 `public.feedback` 表；**只有主动点才上传**，仍保留「生成并复制反馈（不上传）」「下载反馈文件」作为退路）
 - 收件箱页已废弃删除；`deploy-demo.mjs` 会把 `pages/` 下所有文件复制进 `.scratch/demo-deploy/`，发布时需同步到 `food-map-demo` 仓库（GitHub Contents API 或 git push 均可）。
 - **共享评价**（2026-12-27 上线）：菜品页的四档评分 / 一句话评价 / 排行榜评分改为所有访客共享（匿名设备标识，不含照片）；餐记录、口味、照片仍只存本机 `localStorage`。见下方「CloudBase 共享评价」。
 - 加载方式（2026-12-18 定，现在只用于 GitHub Pages 纯本地回退）：入口 `index.html` 在 GitHub Pages；`index.html` 里的 CSS/JS/数据与 `window.__PHOTO_BASE` 指向 **国内 jsdmirror CDN**（`https://cdn.jsdmirror.com/gh/xyyedward/food-map-demo@main/...`），图片也走该镜像。实测 FCP ≈1.4s、无 console 错误。
 - `projects/food-map-v2/deploy-demo.mjs` 组装 `.scratch/demo-deploy`：把 index.html 改成绝对镜像 URL + `window.__PHOTO_BASE='https://cdn.jsdmirror.com/gh/xyyedward/food-map-demo@main/assets/'`；**去掉** CloudBase 的 3 个 script 标签（GitHub Pages 是纯本地版回退，不复制 `vendor/`、`share.js`、`cloudbase-config.js`）；仓库 https://github.com/xyyedward/food-map-demo（公开）；完整源码/PRD 在公开仓库 https://github.com/xyyedward/food-map。
 - 国内代码托管情况：Gitee Pages 已下线；AtomGit/GitCode Pages 当前不可用（设置里无 Pages 入口、官方 issue 称暂不支持）；GitLink 个人建站需登录且只支持 Hugo/Jekyll/Hexo 模板。GitCode 已导入 `xyyedward/food-map-demo` 作代码镜像，但不用于访问站点。
 - jsdmirror 对 `.html` 返回 `text/txt`（所以入口不能直接放镜像上，必须由 GitHub Pages 进）；入口页只有 ~700B，其余资源走镜像；更新 `main` 后 jsdmirror 有约 5 分钟缓存。
-- 反馈与导出：首页记录后 banner 上有「这顿推得准吗？准 / 不准」；「我的」→「试用反馈与导出」(`#/feedback`) 有试用小结 + 写几句 + 复制/下载 JSON（`buildTrialExport()`，去掉图片 dataURL、只留 hasImage 标记，events/ratings/meals/feedback/profile/prefs 全带）。
+- 反馈与导出：首页记录后 banner 上有「这顿推得准吗？准 / 不准」；「我的」→「试用反馈与导出」(`#/feedback`) 有试用小结 + 写几句 + 「匿名提交到云端」（只传文字 + 试用小结聚合数字，见 `backend/cloudbase/README.md` §5）+ 复制/下载 JSON（`buildTrialExport()`，去掉图片 dataURL、只留 hasImage 标记，events/ratings/meals/feedback/profile/prefs 全带）。
 - 给同学的话术与步骤见 `docs/试用说明.md`。
 
 ## 验收
@@ -54,7 +54,7 @@ python -m http.server 5174
   `node tools/web-check/v3-flow.mjs`
 - 照片压缩回归（1800×1200 JPEG 上传 → 1280 长边、~77KB dataURL 入库）：
   `node tools/web-check/v3-photo-test.mjs`
-- 试用链路回归（无参数首次打开无开发项、系统时间时段正确、记一餐后快捷「准/不准」、反馈页保存/复制/下载 JSON、exports 无 imageUrl）：
+- 试用链路回归（无参数首次打开无开发项、系统时间时段正确、记一餐后快捷「准/不准」、反馈页保存/复制/下载 JSON、exports 无 imageUrl；本地打开时「匿名提交到云端」应呈禁用态「当前入口未连云端」）：
   `node tools/web-check/v3-trial.mjs`
 - 多区域回归（切区域、无 PLAN 地图占位 + 全部档口列表、档口/菜品/就吃它、西区排行榜空态、切回东区）：
   `node tools/web-check/v4-area.mjs`
@@ -72,7 +72,7 @@ python -m http.server 5174
 - 打标反馈入口（PRD 4.10「标签不对」）未做，V1 只保留后台改标说明。
 - 演示时段靠 `prefs.clock`，正式版按系统时间；邀请码未做校验（注册页未开放）。
 - 回忆册仅占位（M2），未做周/月视图；库外菜只记录、不进推荐（待收录）。
-- 多区域：中区其余苑（厚德苑（左上）/博学苑（右下）/创新苑（右上）/附加苑）、东区二楼、中区门厅、中区外围的菜单与平面图尚未并入 `app/data.js`；西区/求实苑暂无平面图（地图页显示占位 + 全部档口列表）、营业时间待确认、推荐候选池只覆盖东区一楼（其他区域只能浏览/记录，首页显示无推荐提示）。
+- 多区域：中区其余苑（厚德苑（左上）/博学苑（右下）/创新苑（右上）/附加苑）、东区二楼、中区门厅、中区外围的菜单与平面图尚未并入 `app/data.js`；西区/求实苑暂无平面图（地图页显示占位 + 全部档口列表）、营业时间待确认、推荐候选池只覆盖东区一楼（其他区域只能浏览/记录，首页显示无推荐提示）。**2026-12-27 起**：无 `hours` 的档口不再默认营业中，显示「营业时间待确认」，不参与推荐（`openState()` 返回 `unknown`）。
 - `v3-trial.mjs` 在晚间（东区一楼全部打烊）会因首页无推荐卡、等 `[data-testid="btn-eat"]` 超时而失败；这是测试对系统时间敏感，不是多区域改造引起。开发验证建议加 `clock=12:10` 或白天跑。
 
 ## 不要做
@@ -88,10 +88,11 @@ python -m http.server 5174
 
 ## CloudBase 共享评价（2026-12-23 接入，2026-12-27 上线）
 - **正式试用入口**：https://food-map-d7gsbvcn21934e08a-1574900673.tcloudbaseapp.com/foodmap-web4/ （CloudBase 免费静态托管，zip 自建上传）。手册 `guide.html`、反馈 `feedback.html` 同目录；`pages/guide.html` 的 3 处 CTA 与 `og:image` 都指向 `foodmap-web4/`。
-- 后端：腾讯云 CloudBase **PG 模式**，环境 `food-map`，EnvId `food-map-d7gsbvcn21934e08a`，地域 `ap-shanghai`，免费体验版（到期 2027-06-23）。详见 `backend/cloudbase/README.md`；SQL 在 `backend/cloudbase/reviews.sql`（`reviews` 表 + `submit_review()` RPC + `review_summary` 视图 + RLS）。
-- 前端新增：`app/cloudbase-config.js`（`window.__FOODMAP_CLOUD = { env, region, accessKey }`；`accessKey` 是 **Publishable Key**，公开客户端 Key，按设计可入库，真实值只在文件中，不要抄进文档/日志；不要生成/提交 SecretKey）、`app/share.js`（`window.FoodMapShare = { getDeviceId, init, listAll, submitReview, config }`）、`app/vendor/cloudbase.full.js`（JS SDK v3.11.4 本地副本）、`app/map-assets/`（东区一楼门头照副本；`PHOTO` 默认 `'map-assets/'`）。`app/index.html` 在 `data.js` 前加载这三个脚本。
+- 后端：腾讯云 CloudBase **PG 模式**，环境 `food-map`，EnvId `food-map-d7gsbvcn21934e08a`，地域 `ap-shanghai`，免费体验版（到期 2027-06-23）。详见 `backend/cloudbase/README.md`；SQL 在 `backend/cloudbase/reviews.sql`（`reviews` 表 + `submit_review()` RPC + `review_summary` 视图 + RLS）与 `backend/cloudbase/feedback.sql`（`feedback` 表 + `submit_feedback()` RPC + RLS）；两份都已执行。
+- 前端新增：`app/cloudbase-config.js`（`window.__FOODMAP_CLOUD = { env, region, accessKey }`；`accessKey` 是 **Publishable Key**，公开客户端 Key，按设计可入库，真实值只在文件中，不要抄进文档/日志；不要生成/提交 SecretKey）、`app/share.js`（`window.FoodMapShare = { getDeviceId, init, listAll, submitReview, submitFeedback, config }`）、`app/vendor/cloudbase.full.js`（JS SDK v3.11.4 本地副本）、`app/map-assets/`（东区一楼门头照副本；`PHOTO` 默认 `'map-assets/'`）。`app/index.html` 在 `data.js` 前加载这三个脚本。
 - `app/app.js`：`ratingsOf(key)` = `sample:true` 样例 + 云端其他设备评价 + 本设备云端评价（本机评分优先）；`scoreOf` / 排行榜 / 首页推荐自动包含云端评价与人数；提交成功就地合并并重渲染；失败 Toast「已存本机，共享评价暂未上传」，不阻塞。调试：`window.__foodmap.cloud()` → `{ ready, loading, count, reviews, deviceId }`。匿名设备 ID 存 `localStorage['chiShenme.v3.device']`（`d-`+随机 hex）。**只有打分/一句话评价上传，餐记录/口味/照片不上传。**
 - **CORS 限制**：免费体验版不能添加 Web 安全来源（需个人版 ¥19.90/月）。`share.js` 的 `init()` 只在 hostname 属于 `*.tcloudbaseapp.com`、`*.tcloudbase.com` 或 URL 含 `?cloud=1` 时启用，否则返回 `{ ready:false, reason:'host-not-allowed' }` 并静默回退本机数据。GitHub Pages / 本地 5174 上不连云是预期行为。
-- **打包/部署**：仓库根 `python projects/food-map-v2/scripts/pack-cloudbase.py` → `.scratch/app-upload.zip`（`app/` 全部 + `pages/guide.html`、`pages/feedback.html`、`pages/guide-assets/`，正斜杠 arcname，含 `map-assets/`、`thumbs/`、`vendor/`）。更新线上：CloudBase 控制台 → 静态网站托管 → 应用部署列表点 `foodmap-web4` → 详情页「更新服务」→ 项目文件类型选「压缩包」→ 上传 `.scratch/app-upload.zip` → 部署 → 确认部署（生成新版本 `foodmap-web4-00x`，例如 2026-12-27 的 `foodmap-web4-002`）。**不要从「本地项目上传」新建同名应用**：会提示「项目名称已存在」，部署按钮不可点。**必须用实际 HTTP 200 + 线上页面 console 检查确认**，不能只看上传脚本结果；控制台登录/实名等需要用户本人扫码，会话会过期。
-- **线上只读检查**：`node tools/web-check/.scratch/cb-live4-check.mjs`（cloud.ready、云评价条数、菜品页评论、首页人数/分数、issues）。写入联动测试 `cb-share-test.mjs` 会留下一条测试评价，跑完要清。清理测试评价：控制台 SQL 编辑器 `delete from public.reviews where id = 1;`（按 `device_id`/正文确认）。真实试用从 0 条自定义评价开始，只保留 `seed.js` 的 19 条 `sample:true`。
+- **匿名反馈（2026-12-27 上线）**：`app.js` 的 `#/feedback` 新增「匿名提交到云端」按钮（本地/未连云时禁用并提示 `当前入口未连云`）；`pages/feedback.html` 动态加载 `share.js` 后提供同样的按钮（相对路径：`pages/` 下用 `../app/`，部署后同目录用 `./`）。只提交用户写的文字 + 聚合数字 + 随机设备编号；`feedback` 表对 anon 无读写权限，只有 `EXECUTE submit_feedback`；同设备 30 秒 1 条、每天 20 条。无管理后台，用控制台 SQL 查看 / 改 `status` / 删除。验收测试写过 2 条（app/page 各一条）已删，当前 `public.feedback` 0 行。
+- **打包/部署**：仓库根 `python projects/food-map-v2/scripts/pack-cloudbase.py` → `.scratch/app-upload.zip`（`app/` 全部 + `pages/guide.html`、`pages/feedback.html`、`pages/guide-assets/`，正斜杠 arcname，含 `map-assets/`、`thumbs/`、`vendor/`）。更新线上：CloudBase 控制台 → 静态网站托管 → 应用部署列表点 `foodmap-web4` → 详情页「更新服务」→ 项目文件类型选「压缩包」→ 上传 `.scratch/app-upload.zip` → 部署 → 确认部署（生成新版本 `foodmap-web4-00x`，当前 2026-12-27 20:01 的 `foodmap-web4-003`）。**不要从「本地项目上传」新建同名应用**：会提示「项目名称已存在」，部署按钮不可点。**必须用实际 HTTP 200 + 线上页面 console 检查确认**，不能只看上传脚本结果；控制台登录/实名等需要用户本人扫码，会话会过期。
+- **线上只读检查**：`node tools/web-check/.scratch/cb-live5-readonly.mjs`（新版：`cloud.ready`、云评价条数、首页、四区营业状态文案、手册、反馈页按钮、issues；旧 `cb-live4-check.mjs` 仍可用）。写入联动测试 `cb-share-test.mjs` 会留下一条测试评价、`cb-live5-submit.mjs` / `cb-live5-submit-page.mjs` 会留下反馈记录，跑完要清。清理测试评价：控制台 SQL 编辑器 `delete from public.reviews where id = 1;`（按 `device_id`/正文确认）；清理测试反馈：`delete from public.feedback where id = ...;`。真实试用从 `reviews` 0 条自定义评价、`feedback` 0 行开始，只保留 `seed.js` 的 19 条 `sample:true`。
 - 免费版 CORS 决定了「不换入口」做不到完全免费共享：如未来要回到 GitHub Pages 入口，需升级 CloudBase 个人版并在控制台加安全来源。

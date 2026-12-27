@@ -150,6 +150,14 @@
   let cloudReviews = [];
   let cloudReady = false;
   let cloudLoading = true;
+  let fbCloud = { state: 'idle', error: '' }; // 试用反馈云端提交：idle / sending / sent / error
+  const FB_CLOUD_HINT = '只上传上面这几句话 + 试用小结的数字（餐数、准/不准次数、换一批次数等），不含照片、逐餐明细、口味档案；随机设备编号只用于防刷。';
+  function fbCloudErrorText(err) {
+    const s = err && (err.message || err.error || err.code) ? String(err.message || err.error || err.code) : '';
+    if (/too_fast/i.test(s)) return '提交太快了，请等半分钟再试';
+    if (/too_long|too long/i.test(s)) return '内容太长，请精简一下';
+    return s ? `提交失败（${s.slice(0, 120)}）` : '提交失败，请稍后再试';
+  }
   const deviceId = () => (window.FoodMapShare ? window.FoodMapShare.getDeviceId() : 'local-device');
   function cloudAreaOfKey(key) {
     const d = dishByKey.get(key);
@@ -234,16 +242,51 @@
     const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim());
     return m ? Number(m[1]) * 60 + Number(m[2]) : null;
   }
-  function isOpen(stall, d = nowDate()) {
-    const segs = String(stall.hours || '').split('·').map((x) => x.trim()).filter(Boolean);
-    if (!segs.length) return true;
+  /* 营业状态三分：open / closed / unknown。
+     没录营业时间，或时间格式解析不了，都必须是 unknown（不能默认「营业中」）。 */
+  function openState(stall, d = nowDate()) {
+    const segs = String((stall && stall.hours) || '').split('·').map((x) => x.trim()).filter(Boolean);
+    if (!segs.length) return 'unknown';
     const cur = minutesOf(d);
-    return segs.some((seg) => {
+    let valid = false;
+    let open = false;
+    segs.forEach((seg) => {
       const parts = seg.split('–');
-      if (parts.length !== 2) return false;
+      if (parts.length !== 2) return;
       const a = parseHHMM(parts[0]); const b = parseHHMM(parts[1]);
-      return a !== null && b !== null && cur >= a && cur < b;
+      if (a === null || b === null) return;
+      valid = true;
+      if (cur >= a && cur < b) open = true;
     });
+    if (!valid) return 'unknown';
+    return open ? 'open' : 'closed';
+  }
+  function isOpen(stall, d = nowDate()) {
+    return openState(stall, d) === 'open';
+  }
+  function openLabel(state) {
+    return state === 'open' ? '营业中' : state === 'closed' ? '已打烊' : '营业时间待确认';
+  }
+  function openPillHTML(stall, style = '') {
+    const st = openState(stall);
+    const cls = st === 'open' ? '' : st === 'closed' ? 'closed' : 'unknown';
+    return `<span class="pill-open ${cls}"${style ? ` style="${style}"` : ''}><i></i>${openLabel(st)}</span>`;
+  }
+  /* 头部/列表的营业概况：有未知项就明说「待确认」，不把它算成打烊或营业。 */
+  function openSummary(stalls, d = nowDate()) {
+    let open = 0; let unknown = 0;
+    stalls.forEach((s) => { const st = openState(s, d); if (st === 'open') open += 1; else if (st === 'unknown') unknown += 1; });
+    if (!unknown) return `${open} 家营业中`;
+    if (open === 0 && unknown === stalls.length) return `${unknown} 家营业时间待确认`;
+    return `${open} 家营业中 · ${unknown} 家时间待确认`;
+  }
+  function openSummaryClass(stalls, d = nowDate()) {
+    if (stalls.some((s) => openState(s, d) === 'unknown')) return 'unknown';
+    return stalls.some((s) => openState(s, d) === 'open') ? '' : 'closed';
+  }
+  function hoursNoteHTML(stalls, d = nowDate()) {
+    if (!stalls.some((s) => openState(s, d) === 'unknown')) return '';
+    return '<p class="v3-note" style="margin:6px 16px 0">这个区域的营业时间还没确认，档口状态显示「营业时间待确认」，不代表正在营业。</p>';
   }
   function mealSlot(d = nowDate()) {
     const h = d.getHours();
@@ -787,7 +830,7 @@
         <div class="nav-large-row">
           <div>
             <h1>吃什么</h1>
-            <p class="sub"><button class="area-link" data-act="open-area" data-testid="area-btn" aria-haspopup="dialog">${esc(curArea().short)} ▾</button> · ${esc(slot)} · ${areaStalls().filter((s) => isOpen(s, d)).length} 家营业中</p>
+            <p class="sub"><button class="area-link" data-act="open-area" data-testid="area-btn" aria-haspopup="dialog">${esc(curArea().short)} ▾</button> · ${esc(slot)} · ${esc(openSummary(areaStalls(), d))}</p>
           </div>
           <div class="head-right">
             ${modeChipHTML()}
@@ -814,7 +857,7 @@
     const selected = selKey === c.key;
     return `
       <article class="rec-card v3-rec ${selected ? 'selected' : ''}" data-select="${esc(c.key)}" tabindex="0" aria-label="主推 ${esc(c.n)}">
-        <div class="rec-media">${mediaHTML(stall)}<span class="rec-badge">今日推荐</span><span class="pill-open ${isOpen(stall) ? '' : 'closed'}" style="left:auto;right:10px;top:10px"><i></i>${isOpen(stall) ? '营业中' : '已打烊'}</span></div>
+        <div class="rec-media">${mediaHTML(stall)}<span class="rec-badge">今日推荐</span>${openPillHTML(stall, 'left:auto;right:10px;top:10px')}</div>
         <div class="rec-body">
           <h3 data-testid="rec-name">${esc(c.n)}</h3>
           <p class="rec-sub">${esc(stallLabel(stall, c.name))} · 窗口 ${esc(stall.no)}</p>
@@ -881,7 +924,7 @@
     }
     const { r } = ensureRec();
     if (!r) {
-      return `${head}${contextBarHTML(ctx.want)}<main class="v3-main"><div class="empty">${esc(curArea().short)}这会儿没有可推荐的菜（这个区域的菜品还没打标，推荐只覆盖东区一楼）。去「地图」看看全部档口吧。</div></main>${tabbarHTML('home')}`;
+      return `${head}${contextBarHTML(ctx.want)}<main class="v3-main"><div class="empty">${esc(curArea().short)}这会儿没有可推荐的菜（这个区域的菜品还没打标，或营业时间还没确认；推荐目前只覆盖东区一楼）。去「地图」看看全部档口吧。</div></main>${tabbarHTML('home')}`;
     }
     if (!selectedKey) selectedKey = r.main;
     const cMain = candByKey.get(r.main);
@@ -1207,7 +1250,6 @@
   function emptyPage(msg) { return `${navDetailHTML('')}<div class="empty">${esc(msg)}</div>`; }
 
   function stallHTML(stall) {
-    const open = isOpen(stall);
     const rows = stall.dishes.map((d) => {
       const key = `${stall.id}|${d.name}`;
       const s = scoreOf(key);
@@ -1223,7 +1265,7 @@
     return `
       ${navDetailHTML(stall.name)}
       <main>
-        <div class="stall-hero">${mediaHTML(stall)}<span class="pill-open ${open ? '' : 'closed'}" style="left:10px;top:10px"><i></i>${open ? '营业中' : '已打烊'}</span></div>
+        <div class="stall-hero">${mediaHTML(stall)}${openPillHTML(stall, 'left:10px;top:10px')}</div>
         <div class="page-head"><h1 data-testid="stall-name">${esc(stall.name)}</h1><p class="sub">${esc(stall.tag)} · ${stall.hours ? esc(stall.hours) : '营业时间待确认'}</p></div>
         <ul class="list" style="margin-top:14px">
           <li><div class="row" style="cursor:default"><span class="row-main"><span class="title">位置</span><span class="sub">${esc(areaOfStall(stall.id).name)} · ${esc(stall.no)} 号${esc(stall.unitLabel || '窗口')}</span></span></div></li>
@@ -1317,27 +1359,31 @@
   function mapHTML() {
     const d = nowDate();
     const area = curArea();
-    const openCount = areaStalls().filter((s) => isOpen(s, d)).length;
+    const stalls = areaStalls();
+    const summary = openSummary(stalls, d);
+    const summaryCls = openSummaryClass(stalls, d);
+    const hoursNote = hoursNoteHTML(stalls, d);
     const areaBtn = `<button class="area-link" data-act="open-area" data-testid="area-btn" aria-haspopup="dialog">${esc(area.short)} ▾</button>`;
     if (!area.plan) {
       return `
-        <header class="nav-large map-head"><div class="nav-large-row"><div><h1>地图</h1><p class="sub">${areaBtn} · ${openCount} 家营业中</p></div></div></header>
+        <header class="nav-large map-head"><div class="nav-large-row"><div><h1>地图</h1><p class="sub">${areaBtn} · ${esc(summary)}</p></div></div></header>
         <div class="map-page">
           <div class="map-stage no-plan"><p>这个区域还没有平面图<br><span>先看下面的档口列表，点进去看菜单和打分</span></p></div>
-          <section class="map-sheet" id="mapSheet"><div class="map-list">${mapListHTML()}</div></section>
+          <section class="map-sheet" id="mapSheet">${hoursNote}<div class="map-list">${mapListHTML()}</div></section>
         </div>${tabbarHTML('map')}`;
     }
     return `
-      <header class="nav-large map-head"><div class="nav-large-row"><div><h1>地图</h1><p class="sub">${areaBtn} · ${openCount} 家营业中</p></div></div></header>
+      <header class="nav-large map-head"><div class="nav-large-row"><div><h1>地图</h1><p class="sub">${areaBtn} · ${esc(summary)}</p></div></div></header>
       <div class="map-page">
         <div class="map-stage">
           <svg viewBox="0 0 1000 680" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(area.name)}平面图"><g id="zoomG">${floorplanSVG()}</g></svg>
-          <div class="map-status"><span class="pill-open glass"><i></i>${openCount} 家营业中</span><span class="map-hint glass">点位颜色 = 加权分</span></div>
+          <div class="map-status"><span class="pill-open glass ${summaryCls}"><i></i>${esc(summary)}</span><span class="map-hint glass">点位颜色 = 推荐池内本店最高分菜</span></div>
           <div class="map-controls"><button data-act="zoom" data-dir="1" aria-label="放大">+</button><button data-act="zoom" data-dir="-1" aria-label="缩小">−</button></div>
           <div class="map-tip" id="mapTip" hidden></div>
         </div>
         <section class="map-sheet" id="mapSheet">
-          <div class="map-legend"><span>评分色阶</span><i style="background:#c9d4dd"></i><i style="background:#9db0c0"></i><i style="background:#3f7fae"></i><i style="background:#025394"></i><span>由低到高 · 点卡片高亮</span></div>
+          ${hoursNote}
+          <div class="map-legend"><span>评分色阶</span><i style="background:#c9d4dd"></i><i style="background:#9db0c0"></i><i style="background:#3f7fae"></i><i style="background:#025394"></i><span>本店最高分菜，≥2 人评过才上色 · 点卡片高亮</span></div>
           <div class="map-cards">${mapCardsHTML()}</div>
           <div class="map-list">${mapListHTML()}</div>
         </section>
@@ -1347,8 +1393,8 @@
     const d = nowDate();
     const rows = areaStalls().map((s) => {
       const best = bestScoreOfStall(s.id);
-      const open = isOpen(s, d);
-      return `<li><button class="row" data-go="#/stall/${s.id}"><span class="row-main"><span class="title">${esc(s.short)}</span><span class="sub">${s.no} 号${esc(s.unitLabel || '窗口')} · ${esc(s.tag)} · ${open ? '营业中' : '已打烊'}</span></span><span class="right">${best ? scorePill(best) : '<span class="pill-score pill-muted">评价不足</span>'}</span><svg class="chevron" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1l5 5-5 5"/></svg></button></li>`;
+      const open = openLabel(openState(s, d));
+      return `<li><button class="row" data-go="#/stall/${s.id}"><span class="row-main"><span class="title">${esc(s.short)}</span><span class="sub">${s.no} 号${esc(s.unitLabel || '窗口')} · ${esc(s.tag)} · ${open}</span></span><span class="right">${best ? scorePill(best) : '<span class="pill-score pill-muted">评价不足</span>'}</span><svg class="chevron" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1l5 5-5 5"/></svg></button></li>`;
     }).join('');
     return `<h2 class="group-label">全部档口（${areaStalls().length}）</h2><ul class="list">${rows}</ul>`;
   }
@@ -1420,8 +1466,8 @@
   function mapCardsHTML() {
     return areaStalls().map((s) => {
       const best = bestScoreOfStall(s.id);
-      const open = isOpen(s);
-      return `<button class="stall-card" data-highlight="${s.id}">${mediaHTML(s, 'thumb')}<span style="min-width:0;flex:1"><b>${esc(s.short)}</b><small>${open ? '营业中' : '已打烊'}${best ? ` · ${one(best.bayes)} / 4` : ' · 评价不足'}</small></span></button>`;
+      const open = openLabel(openState(s));
+      return `<button class="stall-card" data-highlight="${s.id}">${mediaHTML(s, 'thumb')}<span style="min-width:0;flex:1"><b>${esc(s.short)}</b><small>${open}${best ? ` · ${one(best.bayes)} / 4` : ' · 评价不足'}</small></span></button>`;
     }).join('');
   }
 
@@ -1762,6 +1808,37 @@
       logEvent('rec_feedback', { id: qfb.dataset.mealId, value: qfb.dataset.quickFb, quick: true });
       toast('记下了，谢谢你'); render(); return;
     }
+    const fbCloudBtn = e.target.closest('[data-fb-cloud]');
+    if (fbCloudBtn) {
+      if (fbCloudBtn.disabled || fbCloud.state === 'sending' || fbCloud.state === 'sent') return;
+      const v = (document.getElementById('fb-text')?.value || '').trim().slice(0, 500);
+      store.set(K.feedback, v);
+      const sh = window.FoodMapShare;
+      if (!sh || typeof sh.submitFeedback !== 'function' || !cloudReady) {
+        fbCloud = { state: 'error', error: '云端还没连上' };
+        if ((parse()[0] || 'home') === 'feedback') render();
+        return;
+      }
+      fbCloud = { state: 'sending', error: '' };
+      render();
+      sh.submitFeedback({ kind: 'app', content: { text: v, stats: trialStats() } }).then((res) => {
+        if (res && res.ok) {
+          fbCloud = { state: 'sent', error: '' };
+          logEvent('cloud_feedback', { kind: 'app', chars: v.length });
+          toast('已提交到云端，谢谢你');
+        } else {
+          fbCloud = { state: 'error', error: fbCloudErrorText(res && res.error) };
+          toast('没提交成功，可以复制或下载发我');
+        }
+        if ((parse()[0] || 'home') === 'feedback') render();
+      }).catch((err) => {
+        console.warn('cloud feedback failed', err);
+        fbCloud = { state: 'error', error: fbCloudErrorText(err) };
+        if ((parse()[0] || 'home') === 'feedback') render();
+        toast('没提交成功，可以复制或下载发我');
+      });
+      return;
+    }
     if (e.target.closest('[data-fb-save]')) {
       const v = (document.getElementById('fb-text')?.value || '').trim().slice(0, 500);
       store.set(K.feedback, v);
@@ -1955,6 +2032,16 @@
   /* 输入事件（搜索 / 备注 / 评分文字） */
   document.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.id === 'fb-text') {
+      if (fbCloud.state === 'sent' || fbCloud.state === 'error') {
+        fbCloud = { state: 'idle', error: '' };
+        const b = document.querySelector('[data-fb-cloud]');
+        if (b) { b.disabled = !cloudReady; b.textContent = cloudReady ? '匿名提交到云端' : '匿名提交到云端（当前入口未连云端）'; }
+        const st = document.getElementById('fb-cloud-status');
+        if (st) st.textContent = fbCloudStatusText();
+      }
+      return;
+    }
     if (t.id === 'ms-q') { if (mealSheet) { mealSheet.query = t.value; const st = t.selectionStart; renderMealSheet(); const n = SHEET.querySelector('#ms-q'); if (n) { n.focus(); n.setSelectionRange(st, st); } } return; }
     if (t.id === 'ms-note') { const c = document.getElementById('ms-note-count'); if (c) c.textContent = `${t.value.length} / 100`; return; }
     if (t.id === 'ms-c-name' || t.id === 'ms-c-price' || t.id === 'ms-c-note') return;
@@ -2019,11 +2106,10 @@
   function openAreaSheet() {
     const rows = AREAS.map((a) => {
       const stalls = a.stalls || [];
-      const openCount = stalls.filter((s) => isOpen(s)).length;
       const on = a.id === areaId;
       return `
         <button class="row area-row${on ? ' on' : ''}" data-act="pick-area" data-area="${esc(a.id)}" data-testid="area-opt-${esc(a.id)}">
-          <span class="row-main"><span class="title">${esc(a.name)}${on ? ' · 当前' : ''}</span><span class="sub">${stalls.length} 家档口 · ${openCount} 家营业中</span></span>
+          <span class="row-main"><span class="title">${esc(a.name)}${on ? ' · 当前' : ''}</span><span class="sub">${stalls.length} 家档口 · ${esc(openSummary(stalls))}</span></span>
           ${on ? '<span class="right"><span class="check">✓</span></span>' : '<svg class="chevron" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1l5 5-5 5"/></svg>'}
         </button>`;
     }).join('');
@@ -2247,6 +2333,13 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
+  function fbCloudStatusText() {
+    if (fbCloud.state === 'sending') return '正在匿名提交到云端…';
+    if (fbCloud.state === 'sent') return '已提交到云端，谢谢你！不用再复制或下载了。';
+    if (fbCloud.state === 'error') return `${fbCloud.error || '提交失败'}。可以稍后再试，或复制 / 下载发给我。`;
+    if (!cloudReady) return '当前不是 CloudBase 正式入口（或云端还没连上），暂不能上传；可以先保存、复制或下载发我。';
+    return FB_CLOUD_HINT;
+  }
   function feedbackHTML() {
     const s = trialStats();
     const fbText = store.get(K.feedback, '');
@@ -2256,7 +2349,7 @@
     return `
       ${navDetailHTML('试用反馈', '#/mine')}
       <main data-testid="feedback-page">
-        <p class="fb-intro">这一版只有你在用，数据都只存在这台手机/浏览器里。把下面这份数据发回给我，我才知道它猜得准不准、哪里该改。</p>
+        <p class="fb-intro">记餐、口味、照片存在这台手机/浏览器里；下面这几句试用反馈可以匿名提交到云端，也可以复制 / 下载发给我。</p>
         <section class="card-block week-card fb-stats" data-testid="fb-stats">
           <p class="wk-title">到现在的试用小结</p>
           <p class="wk-line">记了 <b>${s.meals}</b> 餐 · 从推荐里点「就吃它」<b>${s.fromRec}</b> 次 · 换一批 <b>${s.shuffles}</b> 次</p>
@@ -2268,6 +2361,8 @@
         <div class="fb-write">
           <textarea class="input" id="fb-text" maxlength="500" placeholder="哪顿它猜错了？最想它多懂你什么？（比如：我其实不爱吃太油的 / 15 号窗口太远）">${esc(fbText)}</textarea>
           <button class="btn primary" data-fb-save data-testid="fb-save">保存这几句</button>
+          <button class="btn tinted" data-fb-cloud data-testid="fb-cloud" ${cloudReady && fbCloud.state !== 'sending' && fbCloud.state !== 'sent' ? '' : 'disabled'}>${fbCloud.state === 'sending' ? '正在提交…' : fbCloud.state === 'sent' ? '已提交到云端 ✓' : fbCloud.state === 'error' ? '再试一次：匿名提交到云端' : (cloudReady ? '匿名提交到云端' : '匿名提交到云端（当前入口未连云端）')}</button>
+          <p class="v3-note" style="padding:0" id="fb-cloud-status" data-testid="fb-cloud-status">${esc(fbCloudStatusText())}</p>
         </div>
         <h2 class="group-label">带走数据</h2>
         <p class="v3-note" style="padding:0 16px">不含照片，只带文字和数字，一份通常几 KB。复制或下载后发给我（微信 / QQ / 邮件等任意方式都行）。</p>
