@@ -28,15 +28,16 @@
 
 ## 3. 已完成与改动清单
 
-### 3.1 仓库与 Git 状态（2026-12-27 17:25 本地）
+### 3.1 仓库与 Git 状态（2026-12-27 发布后）
 
 - 分支 `main`；`origin` = `https://github.com/xyyedward/food-map.git`；本机 git 身份已配置。
 - 发布前最新提交：`9ef93e9 v4 手册与反馈页更新：4 区域/97 档/2077 菜，反馈可复制或下载文件（不再限定微信）`。更早：`e5bf999`、`3997046`、`d84361a`、`9b91220`、`8f7313a`、`78eeb89`、`58f81f6`。
-- 本次提交（提交信息「发布 CloudBase 共享评价：修复入口链接为 web4 并更新文档」）包含：
+- 本次发布提交 `05c1f4a`（提交信息「发布 CloudBase 共享评价：入口链接统一为 web4 并更新文档」）包含：
   - CloudBase 接入：新增 `app/cloudbase-config.js`（含公开 Publishable Key）、`app/share.js`、`app/vendor/cloudbase.full.js`、`app/map-assets/`、`projects/food-map-v2/backend/cloudbase/{README.md,reviews.sql}`、`projects/food-map-v2/scripts/pack-cloudbase.py`；修改 `app/app.js`、`app/index.html`。
   - 入口链接/文档：`pages/guide.html`、`pages/guide-assets/home.png`、`deploy-demo.mjs`、`README.md`、根 `AGENTS.md`、`projects/food-map-v2/AGENTS.md`、`docs/试用说明.md`、本文件。
   - `screenshots/v3/*.png`（02-home-cold / 03-home-shuffled / 05-meal-sheet / 06-mine / 08-mode / 09-nonmeal / 11-mine-trial / 11-trial-home / 12-feedback）：本次跑 `v3-flow.mjs`、`v3-trial.mjs` 时由测试脚本写回（它们直接写入 tracked 的 `projects/food-map-v2/screenshots/v3/`）；新图是当天通过态（`11-trial-home.png` 由晚间空态变为晚餐有推荐图）。
 - `.scratch/`、`tools/web-check/.scratch/`、`node_modules/`、`.dsh/`、本地 zip、CloudBase 控制台/测试脚本与 key 明文副本**均被忽略、未入库**。未提交/未跟踪任何 SecretKey、cookie、Token。
+- 推送时发现远端 `main` 比本地多 6 个提交（`6fa9937`…`7cf7702`，标题都是「v4 手册/反馈页与使用说明更新：97 档/2077 菜/4 区域，反馈可复制或下载（不再限定微信）」，时间 2026-12-22 23:08–23:09）。`git diff --ignore-space-at-eol 9ef93e9 origin/main` 为空：它们与本地 `9ef93e9` **内容相同、仅换行符（远端 CRLF blob）不同**。用 `git merge --no-ff --no-commit -X ignore-space-at-eol origin/main` 合并，`AGENTS.md` / `试用说明.md` / `guide.html` / `guide-assets/home.png` 4 个冲突文件取本地（ours，已验证的发布树），合并提交 `dea6ab6` 的 tree 与 `05c1f4a` 相同（`446de58d…`）；`git push origin main` 成功（`7cf7702..dea6ab6`）。本段补记随后另作一个 docs 提交并推送，**当前 HEAD 以 `git log --oneline -1` 为准**。
 
 ### 3.2 代码与数据事实
 
