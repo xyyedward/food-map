@@ -6,7 +6,9 @@
 
 ## 在线 Demo
 
-🔗 **[点开体验：吃什么 · 东区食堂一楼](https://xyyedward.github.io/food-map-demo/)**
+🔗 **[现在打开：吃什么 · 校园美食地图（4 个区域）](https://food-map-d7gsbvcn21934e08a-1574900673.tcloudbaseapp.com/foodmap-web4/)** · [使用手册](https://food-map-d7gsbvcn21934e08a-1574900673.tcloudbaseapp.com/foodmap-web4/guide.html)
+
+> 试用入口托管在腾讯云 CloudBase 免费静态托管（国内默认可访问，评分与一句话评价跨设备共享，匿名设备标识；餐记录/照片只存本机）。GitHub Pages 的 `food-map-demo` 仅保留为**纯本地版**回退，不再共享评价。
 
 ---
 
@@ -33,7 +35,7 @@
 - **原生 HTML / CSS / JavaScript**（`app.js` 单文件，约 1100 行，无框架）
 - **Hash 路由**：`#/home` `#/onboarding` `#/record` `#/stall/:id` `#/dish/:key` `#/rank` `#/map` `#/mine` `#/profile`
 - **数据**：`data.js`（由 v1 原型生成的只读档口/菜品数据）+ `seed.js`（人工标注与样例评价），`localStorage` 持久化（不可用时退回内存）
-- **部署**：GitHub Pages 托管 `food-map-demo`，CDN 引用静态资源
+- **部署**：试用入口 = 腾讯云 CloudBase 免费静态托管（`foodmap-web4/`，`scripts/pack-cloudbase.py` 打 zip 上传）；共享评价走 CloudBase PostgreSQL + `submit_review()` RPC（见 `backend/cloudbase/`）。GitHub Pages 的 `food-map-demo` 仅作纯本地回退版。
 
 ## 目录
 

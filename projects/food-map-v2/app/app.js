@@ -11,7 +11,7 @@
   const TOAST = document.getElementById('toast');
   const PHOTO_INPUT = document.getElementById('photo-input');
 
-  const PHOTO = window.__PHOTO_BASE || '../../food-map/map-assets/';
+  const PHOTO = window.__PHOTO_BASE || 'map-assets/';
   const K = {
     profile: 'chiShenme.v3.profile',
     ratings: 'chiShenme.v3.ratings',
@@ -146,6 +146,60 @@
   }));
   const samples = S.samples || {};
 
+  /* ---------- 共享评价（CloudBase；未配置/离线时静默降级） ---------- */
+  let cloudReviews = [];
+  let cloudReady = false;
+  let cloudLoading = true;
+  const deviceId = () => (window.FoodMapShare ? window.FoodMapShare.getDeviceId() : 'local-device');
+  function cloudAreaOfKey(key) {
+    const d = dishByKey.get(key);
+    if (!d) return curArea().id || 'east1f';
+    return areaOfStall(d.stallId).id || curArea().id || 'east1f';
+  }
+  function myCloudReview(key) {
+    const did = deviceId();
+    return cloudReviews.find((x) => x.dishKey === key && x.deviceId === did) || null;
+  }
+  function myRatingOf(key) {
+    const local = userRatings()[key];
+    if (local) return local;
+    const c = myCloudReview(key);
+    return c ? { r: c.rating, t: c.body || '', at: c.createdAt } : null;
+  }
+  function pushCloudRating(key, rating, text, opts) {
+    const sh = window.FoodMapShare;
+    if (!sh || !cloudReady) return;
+    sh.submitReview({
+      dishKey: key, area: cloudAreaOfKey(key), rating, body: text || '', deviceId: deviceId(),
+    }).then((res) => {
+      if (!res || !res.ok) {
+        if (!(opts && opts.silent)) toast('已存本机，共享评价暂未上传');
+        return;
+      }
+      if (res.data && res.data.dishKey) {
+        const row = res.data;
+        cloudReviews = [row, ...cloudReviews.filter((x) => !(x.id === row.id || (x.dishKey === row.dishKey && x.deviceId === row.deviceId)))];
+      }
+      render();
+    }).catch((e) => {
+      console.warn('cloud submit failed', e);
+      if (!(opts && opts.silent)) toast('已存本机，共享评价暂未上传');
+    });
+  }
+  function initCloudReviews() {
+    const sh = window.FoodMapShare;
+    if (!sh) { cloudLoading = false; return; }
+    sh.init().then((st) => {
+      if (!st || !st.ready) { cloudLoading = false; return; }
+      cloudReady = true;
+      return sh.listAll().then((rows) => {
+        cloudReviews = rows || [];
+        cloudLoading = false;
+        render();
+      }).catch((e) => { cloudLoading = false; console.warn('cloud load failed', e); });
+    }).catch((e) => { cloudLoading = false; console.warn('cloud init failed', e); });
+  }
+
   const REGIONS = [
     { id: 'north', name: '北侧窗口', ids: ['s4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12', 's13', 's14', 's15', 's16'] },
     { id: 'west', name: '西侧品牌区', ids: ['zl', 'wzf', 'kudi', 'cake'] },
@@ -222,8 +276,18 @@
   /* ---------- 评分（贝叶斯，沿用 v2） ---------- */
   function ratingsOf(key) {
     const arr = (samples[key] || []).map((x) => ({ r: x.r, t: x.t || '', at: x.at, sample: true }));
+    const did = deviceId();
+    cloudReviews.forEach((x) => {
+      if (x.dishKey === key && x.deviceId !== did) {
+        arr.push({ r: x.rating, t: x.body || '', at: x.createdAt, nickname: x.nickname || '', cloud: true });
+      }
+    });
     const u = userRatings()[key];
     if (u) arr.push({ r: u.r, t: u.t || '', at: u.at, img: u.img, mine: true });
+    else {
+      const c = myCloudReview(key);
+      if (c) arr.push({ r: c.rating, t: c.body || '', at: c.createdAt, mine: true });
+    }
     return arr.sort((a, b) => String(b.at).localeCompare(String(a.at)));
   }
   function scoreOf(key) {
@@ -1180,7 +1244,7 @@
     const stall = stallsById.get(dish.stallId);
     const s = scoreOf(key);
     const isCand = candByKey.has(key);
-    const mine = userRatings()[key];
+    const mine = myRatingOf(key);
     const reviews = ratingsOf(key);
     const last = lastAteText(key);
     const counts = [1, 2, 3, 4].map((r) => reviews.filter((x) => x.r === r).length);
@@ -1194,7 +1258,7 @@
         <svg class="chevron" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1l5 5-5 5"/></svg>
       </button></li></ul>` : '';
     const reviewHTML = reviews.length
-      ? reviews.map((r) => `<div class="review"><div class="review-head"><b>${r.mine ? '我' : '匿名'}</b><span class="pill-score t${r.r}">${TIER[r.r]}</span><time>${dateText(r.at)}</time></div>${r.t ? `<p>${esc(r.t)}</p>` : ''}${r.img ? `<img src="${r.img}" alt="评价配图">` : ''}</div>`).join('')
+      ? reviews.map((r) => `<div class="review"><div class="review-head"><b>${r.mine ? '我' : (r.nickname ? esc(r.nickname) : '匿名')}</b><span class="pill-score t${r.r}">${TIER[r.r]}</span><time>${dateText(r.at)}</time></div>${r.t ? `<p>${esc(r.t)}</p>` : ''}${r.img ? `<img src="${r.img}" alt="评价配图">` : ''}</div>`).join('')
       : '<div class="empty" style="padding:20px 0">还没有人评价，来当第一个。</div>';
     return `
       ${navDetailHTML(stall.short)}
@@ -1401,7 +1465,7 @@
   function openSheet(key) {
     const dish = dishByKey.get(key);
     if (!dish) return;
-    const mine = userRatings()[key];
+    const mine = myRatingOf(key);
     const stall = stallsById.get(dish.stallId);
     sheetState = { key, tier: mine ? mine.r : 0, text: mine ? mine.t || '' : '', img: mine ? mine.img || '' : '' };
     SHEET.innerHTML = `
@@ -1493,7 +1557,7 @@
         <div class="rec-actions"><button class="btn primary" data-ms-csave>保存这条库外菜</button><button class="btn ghost" data-ms-ccancel>取消</button></div>
       </div>` : '';
     const reasonChips = REASONS.map((r) => `<button class="chip ${(m.reason || '') === r ? 'on' : ''}" data-ms-reason="${esc(r)}" aria-pressed="${(m.reason || '') === r}">${esc(r)}</button>`).join('');
-    const rating = userRatings()[items[0]?.dishKey] || null;
+    const rating = myRatingOf(items[0]?.dishKey) || null;
     const mainKey = items[0] && !items[0].custom ? items[0].dishKey : null;
     const rateRow = mainKey ? `
       <p class="ms-sub">给主菜打分（可选）：${esc(items[0].name)}</p>
@@ -1560,7 +1624,10 @@
           if (!cur || cur.t !== rateTextEl.value.trim()) {
             ratings[main.dishKey] = { ...(cur || { r: 0 }), t: rateTextEl.value.trim(), at: new Date().toISOString() };
             if (ratings[main.dishKey].r === 0) delete ratings[main.dishKey];
-            else saveRatings(ratings);
+            else {
+              saveRatings(ratings);
+              pushCloudRating(main.dishKey, ratings[main.dishKey].r, ratings[main.dishKey].t || '');
+            }
           }
         }
       }
@@ -1633,6 +1700,7 @@
       ratings[main.dishKey] = { ...(ratings[main.dishKey] || {}), r: rs.tier, t: ratings[main.dishKey]?.t || '', at: new Date().toISOString() };
       saveRatings(ratings);
       logEvent('rating_added', { key: main.dishKey, r: rs.tier });
+      pushCloudRating(main.dishKey, rs.tier, ratings[main.dishKey].t || '');
     }
     logEvent('meal_recorded', { id: meal.id, slot: meal.slot, main: main.dishKey, role: 'manual', source: meal.source });
     if (rs.items.some(isCustom)) logEvent('custom_dish_pending', { id: meal.id, count: rs.items.filter(isCustom).length });
@@ -1750,6 +1818,7 @@
         saveRatings(ratings);
         logEvent('rating_added', { key: sheetState.key, r: sheetState.tier });
         const key = sheetState.key;
+        pushCloudRating(key, sheetState.tier, sheetState.text.trim());
         closeSheet(); toast(prev ? '已更新' : '已记录');
         if (parse()[0] === 'rate') location.hash = `#/dish/${encodeURIComponent(key)}`; else render();
         return;
@@ -1823,6 +1892,7 @@
           ratings[main.dishKey] = { r: Number(tier.dataset.msTier), t: ratings[main.dishKey]?.t || '', at: new Date().toISOString(), prev: ratings[main.dishKey]?.r || null };
           saveRatings(ratings);
           logEvent('rating_added', { key: main.dishKey, r: Number(tier.dataset.msTier) });
+          pushCloudRating(main.dishKey, Number(tier.dataset.msTier), ratings[main.dishKey].t || '');
         }
         renderMealSheet(); render(); return;
       }
@@ -2291,5 +2361,10 @@
   }
   window.addEventListener('hashchange', render);
   render();
-  window.__foodmap = { route: () => location.hash, scoreOf, userRatings, candidates: () => [...candByKey.values()], meals: () => meals(), lastMeal: () => lastMeal(), area: () => curArea().id, setArea };
+  initCloudReviews();
+  window.__foodmap = {
+    route: () => location.hash, scoreOf, userRatings, candidates: () => [...candByKey.values()],
+    meals: () => meals(), lastMeal: () => lastMeal(), area: () => curArea().id, setArea,
+    cloud: () => ({ ready: cloudReady, loading: cloudLoading, count: cloudReviews.length, reviews: cloudReviews.slice(), deviceId: deviceId() }),
+  };
 })();
