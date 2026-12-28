@@ -61,6 +61,9 @@ begin
   if char_length(v_device) < 8 or char_length(v_device) > 64 then
     raise exception 'invalid_device';
   end if;
+  if v_device !~ '^d-[0-9a-f]{24}$' then
+    raise exception 'invalid_device';
+  end if;
   if jsonb_typeof(v_content) <> 'object' then
     raise exception 'invalid_content';
   end if;
@@ -73,6 +76,10 @@ begin
       raise exception 'text_too_long';
     end if;
     if jsonb_typeof(v_content->'stats') is distinct from 'object' then
+      raise exception 'invalid_stats';
+    end if;
+    -- stats 只允许有限个顶层字段，避免塞入任意结构
+    if (select count(*) from jsonb_object_keys(v_content->'stats')) > 20 then
       raise exception 'invalid_stats';
     end if;
   else

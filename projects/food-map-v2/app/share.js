@@ -30,6 +30,7 @@
 
   function normalize(row) {
     if (!row) return null;
+    const mineFlag = row.mine === true || row.mine === 'true' || row.mine === 1 || row.mine === 't';
     return {
       id: row.id,
       dishKey: row.dish_key,
@@ -37,7 +38,8 @@
       rating: Number(row.rating),
       body: row.body || '',
       nickname: row.nickname || '',
-      deviceId: row.device_id,
+      /* list_reviews() 不返回 device_id，只回 mine；submit_review() 的返回行用本地 id 比对一次。 */
+      mine: mineFlag || (row.device_id !== undefined && row.device_id === getDeviceId()),
       status: row.status,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
@@ -72,9 +74,10 @@
 
   async function listAll() {
     if (!db) throw new Error('not-ready');
-    const res = await db.from('reviews').select('*').eq('status', 'visible').order('created_at', { ascending: false }).limit(1000);
+    const res = await db.rpc('list_reviews', { p_device_id: getDeviceId() });
     if (res && res.error) throw res.error;
-    const rows = (res && (res.data || res.rows)) || [];
+    const data = res && (res.data || res.rows);
+    const rows = Array.isArray(data) ? data : (data ? [data] : []);
     return rows.map(normalize).filter(Boolean);
   }
 

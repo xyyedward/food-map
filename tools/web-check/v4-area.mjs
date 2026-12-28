@@ -1,4 +1,4 @@
-﻿import puppeteer from 'puppeteer-core';
+import puppeteer from 'puppeteer-core';
 const ROOT = 'http://127.0.0.1:5174/projects/food-map-v2/app/index.html';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await puppeteer.launch({ channel: 'chrome', headless: 'new', args: ['--no-sandbox'] });
@@ -29,6 +29,9 @@ out.mapArea = await txt('[data-testid="area-btn"]');
 out.mapNoPlan = await txt('.map-stage.no-plan');
 out.mapListLabel = await page.$$eval('.map-list .group-label', (els) => els.map((e) => e.textContent.trim()));
 out.mapFirstStalls = await page.$$eval('.map-list .row .title', (els) => els.slice(0, 3).map((e) => e.textContent.trim()));
+// 地图页新增搜索/筛选后列表首行在首屏底部被固定导航挡住，先滚到视口中间再点
+await page.evaluate(() => document.querySelector('.map-list .row[data-go="#/stall/west2f-01"]').scrollIntoView({ block: 'center' }));
+await sleep(100);
 await click('.map-list .row[data-go="#/stall/west2f-01"]', 500);
 out.stallName = await txt('[data-testid="stall-name"]');
 out.stallSub = await txt('.page-head .sub');

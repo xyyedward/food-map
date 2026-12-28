@@ -35,6 +35,8 @@ console.log('MAP', JSON.stringify(await state()));
 await page.screenshot({ path: 'projects/food-map-v2/screenshots/mine-map.png' });
 
 // 点标注筛选
+await page.evaluate(() => document.querySelector('[data-mine-dot="s11"]').scrollIntoView({ block: 'center' }));
+await sleep(150);
 await page.click('[data-mine-dot="s11"]');
 await sleep(200);
 const sel = await page.evaluate(() => ({

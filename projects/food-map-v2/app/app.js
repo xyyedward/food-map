@@ -22,6 +22,7 @@
     contexts: 'chiShenme.v3.contexts',
     feedback: 'chiShenme.v3.feedback',
     area: 'chiShenme.v3.area',
+    mapViews: 'chiShenme.v3.mapViews',
   };
 
   /* ---------- 存储：localStorage 不可用（file:///配额满）时退回内存 ---------- */
@@ -122,9 +123,11 @@
   function areaOfStall(id) { return AREAS.find((a) => a.stalls.some((s) => s.id === id)) || curArea(); }
   function setArea(id) {
     if (!AREAS.some((a) => a.id === id)) return;
+    if (mapLoadedArea === areaId) persistMapView();
     areaId = id; store.set(K.area, id);
     selectedKey = null; homeExpanded = false; previewMode = false; previewSlot = null; selectedWant = '';
     mapState = { k: 1, tx: 0, ty: 0 }; activeMapId = null; mineSel = null;
+    mapLoadedArea = null; mapQuery = ''; mapFilter = 'all';
     closeSheet();
     toast(`已切到：${curArea().name}`);
     render();
@@ -165,8 +168,7 @@
     return areaOfStall(d.stallId).id || curArea().id || 'east1f';
   }
   function myCloudReview(key) {
-    const did = deviceId();
-    return cloudReviews.find((x) => x.dishKey === key && x.deviceId === did) || null;
+    return cloudReviews.find((x) => x.dishKey === key && x.mine) || null;
   }
   function myRatingOf(key) {
     const local = userRatings()[key];
@@ -181,18 +183,23 @@
       dishKey: key, area: cloudAreaOfKey(key), rating, body: text || '', deviceId: deviceId(),
     }).then((res) => {
       if (!res || !res.ok) {
-        if (!(opts && opts.silent)) toast('已存本机，共享评价暂未上传');
+        if (!(opts && opts.silent)) toast(reviewCloudError(res && res.error));
         return;
       }
       if (res.data && res.data.dishKey) {
         const row = res.data;
-        cloudReviews = [row, ...cloudReviews.filter((x) => !(x.id === row.id || (x.dishKey === row.dishKey && x.deviceId === row.deviceId)))];
+        cloudReviews = [row, ...cloudReviews.filter((x) => !(x.id === row.id || (x.mine && x.dishKey === row.dishKey)))];
       }
       render();
     }).catch((e) => {
       console.warn('cloud submit failed', e);
-      if (!(opts && opts.silent)) toast('已存本机，共享评价暂未上传');
+      if (!(opts && opts.silent)) toast(reviewCloudError(e));
     });
+  }
+  function reviewCloudError(err) {
+    const s = err && (err.message || err.error || err.code) ? String(err.message || err.error || err.code) : String(err || '');
+    if (/review_hidden/i.test(s)) return '这条评价已被管理员隐藏，暂时不能修改或重新提交';
+    return '已存本机，共享评价暂未上传';
   }
   function initCloudReviews() {
     const sh = window.FoodMapShare;
@@ -319,9 +326,8 @@
   /* ---------- 评分（贝叶斯，沿用 v2） ---------- */
   function ratingsOf(key) {
     const arr = (samples[key] || []).map((x) => ({ r: x.r, t: x.t || '', at: x.at, sample: true }));
-    const did = deviceId();
     cloudReviews.forEach((x) => {
-      if (x.dishKey === key && x.deviceId !== did) {
+      if (x.dishKey === key && !x.mine) {
         arr.push({ r: x.rating, t: x.body || '', at: x.createdAt, nickname: x.nickname || '', cloud: true });
       }
     });
@@ -601,6 +607,20 @@
     if (s.n) bits.push(`评分 ${one(s.bayes)}${s.n >= 2 ? '' : '·样本少'}`);
     return bits.join('；') + '。';
   }
+  /* 推荐依据透明化：只陈列当前确实成立的条件，不改变打分/排序。 */
+  function recWhyTagsHTML(x, ctx) {
+    const { c, f } = x;
+    const stall = stallsById.get(c.s);
+    const tags = [];
+    if (passesTags(c, ctx.p)) tags.push('口味匹配');
+    else if (ctx.want && f.C >= 0.5) tags.push('合这顿口味');
+    if (ctx.p.budget !== '不限' && c.price != null && c.price <= BUDGET_MAX[ctx.p.budget]) tags.push('预算内');
+    tags.push(ctx.eatenAll.has(c.key) ? '你吃过' : '没吃过');
+    tags.push(myRatingOf(c.key) ? '已评过' : '没评过');
+    if (stall && openState(stall, ctx.d) === 'open') tags.push('营业中');
+    const shown = tags.slice(0, 5);
+    return `<p class="why-tags" data-testid="rec-why-tags" aria-label="为什么推它：${esc(shown.join('、'))}" title="依据你的口味档案、预算、评价记录与此刻营业状态；只做解释，不改变排序"><span class="why-tags-label">为什么推它</span>${shown.map((t) => `<span class="why-tag">${esc(t)}</span>`).join('')}</p>`;
+  }
   function modeLine(mode) {
     if (mode === '增肌') return '优先高蛋白、主食足';
     if (mode === '减肥') return '优先清淡、不油炸';
@@ -863,6 +883,7 @@
           <p class="rec-sub">${esc(stallLabel(stall, c.name))} · 窗口 ${esc(stall.no)}</p>
           <div class="meta"><span class="score-part"><b class="big2">${one(s.bayes)}</b> <span class="of">/ 4</span> <span class="pill-score t${s.tier || 2}">${s.tier ? TIER[s.tier] : '新'}</span></span><span class="meta-right">${s.n} 人评过 · ¥${esc(c.price)}${c.price != null ? '' : ''}</span></div>
           <p class="why two-line">${esc(why)}</p>
+          ${recWhyTagsHTML(x, ctx)}
           <div class="rec-actions">
             <button class="btn primary" data-act="eat-it" data-testid="btn-eat">就吃它</button>
             <button class="btn tinted" data-act="shuffle" data-testid="btn-shuffle">换一批</button>
@@ -1033,7 +1054,9 @@
       source: 'eat-it',
       rec: { recId: r ? r.id : '', role, accepted: true, shuffles: r ? r.shuffles || 0 : 0 },
     });
+    const undoBefore = meals().slice();
     saveMealReplace(meal);
+    lastMealUndo = { mealId: meal.id, meals: undoBefore, showPhotoPrompt };
     logEvent('meal_recorded', { id: meal.id, slot: meal.slot, main: c.key, role, mode: meal.mode, want: ctx.want });
     homeExpanded = false;
     selectedKey = null;
@@ -1041,7 +1064,8 @@
     toast(`记上了：${meal.slot}吃 ${c.n}`, [
       { act: 'toast-photo', label: '拍一张？' },
       { act: 'toast-edit', label: '改一下', arg: meal.id },
-    ], 4200);
+      { act: 'toast-undo-meal', label: '撤销', arg: meal.id },
+    ], 7000);
     render();
   }
   function recordDishFromPage(key) {
@@ -1055,15 +1079,19 @@
       stallName: stall ? stall.name : '', price: dish.price, cat: '', sd: '', mv: '', sp: '',
     };
     const meal = makeMealFromItems([item], { source: 'eat-it', want: ctx.want || '', rec: { recId: '', role: '自己选的', accepted: false, shuffles: 0 } });
+    const undoBefore = meals().slice();
     saveMealReplace(meal);
+    lastMealUndo = { mealId: meal.id, meals: undoBefore, showPhotoPrompt };
     logEvent('meal_recorded', { id: meal.id, slot: meal.slot, main: key, role: 'dish-page', mode: meal.mode });
     toast(`记上了：${meal.slot}吃 ${item.name}`, [
       { act: 'toast-photo', label: '拍一张？' },
       { act: 'toast-edit', label: '改一下', arg: meal.id },
-    ], 4200);
+      { act: 'toast-undo-meal', label: '撤销', arg: meal.id },
+    ], 7000);
     render();
   }
   let showPhotoPrompt = null;
+  let lastMealUndo = null;
   let pendingPhotoMealId = null;
 
   /* ---------- 照片压缩（沿用 v2） ---------- */
@@ -1266,7 +1294,7 @@
       ${navDetailHTML(stall.name)}
       <main>
         <div class="stall-hero">${mediaHTML(stall)}${openPillHTML(stall, 'left:10px;top:10px')}</div>
-        <div class="page-head"><h1 data-testid="stall-name">${esc(stall.name)}</h1><p class="sub">${esc(stall.tag)} · ${stall.hours ? esc(stall.hours) : '营业时间待确认'}</p></div>
+        <div class="page-head"><h1 data-testid="stall-name">${esc(stall.name)}</h1><p class="sub">${esc(stall.tag)} · ${stall.hours ? esc(stall.hours) : '营业时间待确认'}</p><button class="link-btn map-link-btn" data-go="#/map?stall=${encodeURIComponent(stall.id)}" data-testid="stall-map-link">在地图上看这家 ›</button></div>
         <ul class="list" style="margin-top:14px">
           <li><div class="row" style="cursor:default"><span class="row-main"><span class="title">位置</span><span class="sub">${esc(areaOfStall(stall.id).name)} · ${esc(stall.no)} 号${esc(stall.unitLabel || '窗口')}</span></span></div></li>
         </ul>
@@ -1309,6 +1337,7 @@
         <div class="page-head">
           <h1 data-testid="dish-name">${esc(dish.name)}</h1>
           <p class="sub">${esc(stall.name)} · 窗口 ${esc(stall.no)} · ${esc(priceText(dish.rawPrice))}</p>
+          <button class="link-btn map-link-btn" data-go="#/map?stall=${encodeURIComponent(stall.id)}" data-testid="dish-map-link">在地图上看这家 ›</button>
           <div class="score-line">
             ${s.n >= 2 ? `<span class="big">${one(s.bayes)}</span><span class="of">/ 4</span><span class="pill-score t${s.tier} tier">${TIER[s.tier]}</span>` : `<span class="big" style="color:var(--label-3)">—</span><span class="of">评价不足，快来打分</span>`}
             <span class="n">${s.n} 人评过</span>
@@ -1356,47 +1385,119 @@
     const counts = [1, 2, 3, 4].map((r) => arr.filter((x) => x.r === r).length);
     return `<span class="rank-bar" aria-hidden="true">${counts.map((c, i) => `<span class="t${i + 1}" style="width:${(c / Math.max(1, n)) * 100}%"></span>`).join('')}</span>`;
   }
+  const MAP_FILTERS = [
+    { id: 'all', label: '全部' },
+    { id: 'open', label: '营业中' },
+    { id: 'high', label: '高分店' },
+    { id: 'untried', label: '我没评过' },
+  ];
+  function mapFilteredStalls() {
+    const terms = String(mapQuery || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return areaStalls().filter((s) => {
+      if (mapFilter === 'open' && openState(s) !== 'open') return false;
+      if (mapFilter === 'high' && !(bestScoreOfStall(s.id) && tierOfScore(bestScoreOfStall(s.id).bayes) >= 3)) return false;
+      if (mapFilter === 'untried') {
+        const dishes = s.dishes || [];
+        if (dishes.some((d) => myRatingOf(`${s.id}|${d.name}`))) return false;
+      }
+      if (terms.length) {
+        const hay = [s.short, s.name, s.tag, `${s.no}号`, `${s.no} 号`, ...(s.dishes || []).map((d) => d.name)].join(' ').toLowerCase();
+        if (!terms.every((t) => hay.includes(t))) return false;
+      }
+      return true;
+    });
+  }
+  function mapFilterActive() {
+    return mapFilter !== 'all' || !!String(mapQuery || '').trim();
+  }
+  function mapToolsHTML() {
+    const total = areaStalls().length;
+    const shown = mapFilteredStalls().length;
+    return `
+      <div class="map-tools">
+        <input class="input" id="map-q" data-testid="map-search" type="search" autocomplete="off" placeholder="搜店名、窗口号或菜名" aria-label="搜店名、窗口号或菜名" value="${esc(mapQuery)}">
+        <div class="chips map-chips" role="group" aria-label="筛选档口">
+          ${MAP_FILTERS.map((f) => `<button class="chip ${mapFilter === f.id ? 'on' : ''}" data-act="map-filter" data-filter="${f.id}" aria-pressed="${mapFilter === f.id}">${esc(f.label)}</button>`).join('')}
+        </div>
+        <div class="map-count" data-testid="map-count">${mapFilterActive()
+          ? `筛出 <b>${shown}</b> / ${total} 家 · <button class="link-btn" data-act="map-clear-filters" data-testid="map-clear-filters">清除筛选</button>`
+          : `本区共 <b>${total}</b> 家档口`}</div>
+      </div>`;
+  }
+  function mapPeekHTML(id) {
+    const s = stallsById.get(id);
+    if (!s) return '';
+    const best = bestDishOfStall(id);
+    const st = openState(s);
+    const cls = st === 'open' ? '' : st === 'closed' ? 'closed' : 'unknown';
+    return `
+      <section class="map-peek" data-testid="map-peek" data-peek-id="${esc(s.id)}" aria-label="档口小卡">
+        <div class="map-peek-head">
+          <div><p class="map-peek-kicker">${esc(areaOfStall(s.id).short)} · ${esc(s.no)} 号${esc(s.unitLabel || '窗口')}</p><h3>${esc(s.short)}</h3></div>
+          <button class="map-peek-close" data-act="map-peek-close" data-testid="map-peek-close" aria-label="收起档口小卡">×</button>
+        </div>
+        <div class="map-peek-meta"><span class="pill-open ${cls}"><i></i>${openLabel(st)}</span><span>${esc(s.tag || '')}</span></div>
+        <p class="map-peek-best">${best ? `本店最高分菜 · <b>${esc(best.c.n)}</b> ${one(best.s.bayes)} / 4 <span>${best.s.n} 人评过</span>` : '本店评分还不足（≥2 人评过才计分）'}</p>
+        <div class="map-peek-actions"><button class="btn primary small" data-go="#/stall/${encodeURIComponent(s.id)}" data-testid="map-peek-go">看菜单</button><span class="map-peek-tip">完整菜单与评分在档口页</span></div>
+      </section>`;
+  }
+  function mapPageInnerHTML() {
+    const area = curArea();
+    const d = nowDate();
+    const stalls = areaStalls();
+    const list = mapFilteredStalls();
+    const peek = activeMapId && list.some((s) => s.id === activeMapId) ? mapPeekHTML(activeMapId) : '';
+    if (!area.plan) {
+      return `
+        <div class="map-stage no-plan"><p>这个区域还没有平面图<br><span>先看下面的档口列表，点进去看菜单和打分</span></p></div>
+        <section class="map-sheet" id="mapSheet">
+          ${hoursNoteHTML(stalls, d)}
+          ${mapToolsHTML()}
+          ${peek}
+          ${list.length ? `<div class="map-cards">${mapCardsHTML(list)}</div>` : ''}
+          <div class="map-list">${mapListHTML(list)}</div>
+        </section>`;
+    }
+    const summary = openSummary(stalls, d);
+    const summaryCls = openSummaryClass(stalls, d);
+    return `
+      <div class="map-stage">
+        <svg viewBox="0 0 1000 680" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(area.name)}平面图"><g id="zoomG">${floorplanSVG()}</g></svg>
+        <div class="map-status"><span class="pill-open glass ${summaryCls}"><i></i>${esc(summary)}</span><span class="map-hint glass">颜色 = 本店最高分菜 · 点圆点看小卡</span></div>
+        <div class="map-controls"><button data-act="zoom" data-dir="1" aria-label="放大">+</button><button data-act="zoom" data-dir="-1" aria-label="缩小">−</button><button data-act="map-reset" aria-label="复位地图" title="回到全图">⟲</button></div>
+        <div class="map-tip" id="mapTip" hidden></div>
+      </div>
+      <section class="map-sheet" id="mapSheet">
+        ${hoursNoteHTML(stalls, d)}
+        <div class="map-legend"><span>评分色阶</span><i style="background:#c9d4dd"></i><i style="background:#9db0c0"></i><i style="background:#3f7fae"></i><i style="background:#025394"></i><span>本店最高分菜，≥2 人评过才上色</span></div>
+        <p class="map-legend-note">颜色越深分越高 · 灰 = 评价不足 · 已打烊变淡 · 虚线 = 时间待确认<br>高分店 = 本店最高分菜达到「还行」及以上（≥2.5 分）</p>
+        ${mapToolsHTML()}
+        ${peek}
+        <div class="map-cards">${mapCardsHTML(list)}</div>
+        <div class="map-list">${mapListHTML(list)}</div>
+      </section>`;
+  }
   function mapHTML() {
     const d = nowDate();
     const area = curArea();
-    const stalls = areaStalls();
-    const summary = openSummary(stalls, d);
-    const summaryCls = openSummaryClass(stalls, d);
-    const hoursNote = hoursNoteHTML(stalls, d);
+    const summary = openSummary(areaStalls(), d);
     const areaBtn = `<button class="area-link" data-act="open-area" data-testid="area-btn" aria-haspopup="dialog">${esc(area.short)} ▾</button>`;
-    if (!area.plan) {
-      return `
-        <header class="nav-large map-head"><div class="nav-large-row"><div><h1>地图</h1><p class="sub">${areaBtn} · ${esc(summary)}</p></div></div></header>
-        <div class="map-page">
-          <div class="map-stage no-plan"><p>这个区域还没有平面图<br><span>先看下面的档口列表，点进去看菜单和打分</span></p></div>
-          <section class="map-sheet" id="mapSheet">${hoursNote}<div class="map-list">${mapListHTML()}</div></section>
-        </div>${tabbarHTML('map')}`;
-    }
     return `
       <header class="nav-large map-head"><div class="nav-large-row"><div><h1>地图</h1><p class="sub">${areaBtn} · ${esc(summary)}</p></div></div></header>
-      <div class="map-page">
-        <div class="map-stage">
-          <svg viewBox="0 0 1000 680" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(area.name)}平面图"><g id="zoomG">${floorplanSVG()}</g></svg>
-          <div class="map-status"><span class="pill-open glass ${summaryCls}"><i></i>${esc(summary)}</span><span class="map-hint glass">点位颜色 = 推荐池内本店最高分菜</span></div>
-          <div class="map-controls"><button data-act="zoom" data-dir="1" aria-label="放大">+</button><button data-act="zoom" data-dir="-1" aria-label="缩小">−</button></div>
-          <div class="map-tip" id="mapTip" hidden></div>
-        </div>
-        <section class="map-sheet" id="mapSheet">
-          ${hoursNote}
-          <div class="map-legend"><span>评分色阶</span><i style="background:#c9d4dd"></i><i style="background:#9db0c0"></i><i style="background:#3f7fae"></i><i style="background:#025394"></i><span>本店最高分菜，≥2 人评过才上色 · 点卡片高亮</span></div>
-          <div class="map-cards">${mapCardsHTML()}</div>
-          <div class="map-list">${mapListHTML()}</div>
-        </section>
-      </div>${tabbarHTML('map')}`;
+      <div class="map-page" id="mapPage">${mapPageInnerHTML()}</div>${tabbarHTML('map')}`;
   }
-  function mapListHTML() {
+  function mapListHTML(list = mapFilteredStalls()) {
     const d = nowDate();
-    const rows = areaStalls().map((s) => {
+    const label = mapFilterActive() ? `符合条件（${list.length} / ${areaStalls().length}）` : `全部档口（${areaStalls().length}）`;
+    if (!list.length) {
+      return `<h2 class="group-label">${label}</h2><div class="map-empty" data-testid="map-empty"><p>没找到符合条件的档口</p><button class="link-btn" data-act="map-clear-filters" data-testid="map-empty-clear">清除搜索和筛选</button></div>`;
+    }
+    const rows = list.map((s) => {
       const best = bestScoreOfStall(s.id);
       const open = openLabel(openState(s, d));
       return `<li><button class="row" data-go="#/stall/${s.id}"><span class="row-main"><span class="title">${esc(s.short)}</span><span class="sub">${s.no} 号${esc(s.unitLabel || '窗口')} · ${esc(s.tag)} · ${open}</span></span><span class="right">${best ? scorePill(best) : '<span class="pill-score pill-muted">评价不足</span>'}</span><svg class="chevron" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1l5 5-5 5"/></svg></button></li>`;
     }).join('');
-    return `<h2 class="group-label">全部档口（${areaStalls().length}）</h2><ul class="list">${rows}</ul>`;
+    return `<h2 class="group-label">${label}</h2><ul class="list">${rows}</ul>`;
   }
   function floorplanSVG(opts = null) {
     const P = curArea().plan || D.plan;
@@ -1404,6 +1505,7 @@
     const only = opts && opts.only;
     const mine = (opts && opts.mine) || {};
     const sel = opts && opts.sel;
+    const allowed = only ? null : new Set(mapFilteredStalls().map((s) => s.id));
     const topIds = ['s4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12', 's13', 's14', 's15', 's16'];
     const blocks = [['zl', P.blocks.zl], ['wzf', P.blocks.wzf], ['kudi', P.blocks.kudi], ['cake', P.blocks.cake], ['s19', P.blocks.s19], ['s18', P.blocks.s18], ['tea', P.blocks.tea]];
     const dots = [];
@@ -1422,9 +1524,10 @@
     };
     topIds.forEach((id, i) => {
       const s = stallsById.get(id); if (!s) return;
+      if (allowed && !allowed.has(id)) return;
       pushDot(id, P.top.x + (i + 0.5) * (P.top.w / P.top.slots), P.top.y + P.top.h * 0.62, s.no);
     });
-    blocks.forEach(([id, b]) => { const s = stallsById.get(id); if (s && b) pushDot(id, b.x + b.w / 2, b.y + b.h / 2, s.no); });
+    blocks.forEach(([id, b]) => { const s = stallsById.get(id); if (!s || !b) return; if (allowed && !allowed.has(id)) return; pushDot(id, b.x + b.w / 2, b.y + b.h / 2, s.no); });
     const tables = (P.tables || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="28" fill="var(--map-table)" stroke="#d5dfd6"/>`).join('');
     return `
       <rect x="${P.hall.x}" y="${P.hall.y}" width="${P.hall.w}" height="${P.hall.h}" rx="14" fill="none" stroke="var(--map-wall)" stroke-width="3"/>
@@ -1449,12 +1552,20 @@
   }
   function dotSVG(id, x, y, no) {
     const s = bestScoreOfStall(id);
-    return `<g class="map-dot" data-dot="${id}"><circle cx="${x}" cy="${y}" r="36" fill="transparent"></circle><circle cx="${x}" cy="${y}" r="20" fill="${stallColor(s)}" stroke="#fff" stroke-width="3"></circle><text x="${x}" y="${y - 40}" text-anchor="middle" font-size="${String(no).length > 3 ? 22 : 28}" fill="var(--map-label)">${esc(no)}</text></g>`;
+    const state = openState(stallsById.get(id));
+    return `<g class="map-dot" data-dot="${id}" data-open-state="${state}"><circle cx="${x}" cy="${y}" r="58" fill="transparent"></circle><circle cx="${x}" cy="${y}" r="20" fill="${stallColor(s)}" stroke="#fff" stroke-width="3"></circle><text x="${x}" y="${y - 40}" text-anchor="middle" font-size="${String(no).length > 3 ? 22 : 28}" fill="var(--map-label)">${esc(no)}</text></g>`;
+  }
+  function bestDishOfStall(id) {
+    let best = null;
+    candidateList().filter((c) => c.s === id).forEach((c) => {
+      const s = scoreOf(c.key);
+      if (s.n >= 2 && (!best || s.bayes > best.s.bayes)) best = { c, s };
+    });
+    return best;
   }
   function bestScoreOfStall(id) {
-    let best = null;
-    candidateList().filter((c) => c.s === id).forEach((c) => { const s = scoreOf(c.key); if (s.n >= 2 && (!best || s.bayes > best.bayes)) best = s; });
-    return best;
+    const b = bestDishOfStall(id);
+    return b ? b.s : null;
   }
   function stallColor(s) {
     if (!s) return '#c9d4dd';
@@ -1463,10 +1574,11 @@
     if (s.bayes >= 2.4) return '#9db0c0';
     return '#c9d4dd';
   }
-  function mapCardsHTML() {
-    return areaStalls().map((s) => {
+  function mapCardsHTML(list = mapFilteredStalls()) {
+    const d = nowDate();
+    return list.map((s) => {
       const best = bestScoreOfStall(s.id);
-      const open = openLabel(openState(s));
+      const open = openLabel(openState(s, d));
       return `<button class="stall-card" data-highlight="${s.id}">${mediaHTML(s, 'thumb')}<span style="min-width:0;flex:1"><b>${esc(s.short)}</b><small>${open}${best ? ` · ${one(best.bayes)} / 4` : ' · 评价不足'}</small></span></button>`;
     }).join('');
   }
@@ -1796,8 +1908,13 @@
     if (hl) { highlightStall(hl.dataset.highlight); return; }
     const mineDot = e.target.closest('[data-mine-dot]');
     if (mineDot) { const id = mineDot.dataset.mineDot; mineSel = mineSel === id ? null : id; render(); return; }
-    const dot = e.target.closest('[data-dot]');
-    if (dot) { if (Date.now() - mapMovedAt < 300) return; location.hash = `#/stall/${dot.dataset.dot}`; return; }
+    if (e.target.closest('.map-stage svg')) {
+      if (Date.now() - mapMovedAt < 300) return;
+      const hit = nearestMapDotAt(e.clientX, e.clientY);
+      if (hit) highlightStall(hit, { reveal: true });
+      else if (activeMapId) highlightStall(null);
+      return;
+    }
 
     const msOpen = e.target.closest('[data-ms-open]');
     if (msOpen) { openMealSheet(msOpen.dataset.msOpen); return; }
@@ -1886,6 +2003,20 @@
       }
       if (a === 'eat-dish') { recordDishFromPage(act.dataset.key); return; }
       if (a === 'zoom') { zoomBy(Number(act.dataset.dir)); return; }
+      if (a === 'map-reset') {
+        mapState = { k: 1, tx: 0, ty: 0 }; applyZoom(); saveMapViewNow(); toast('地图已复位');
+        return;
+      }
+      if (a === 'map-filter') {
+        mapFilter = MAP_FILTERS.some((f) => f.id === act.dataset.filter) ? act.dataset.filter : 'all';
+        refreshMapPage(); return;
+      }
+      if (a === 'map-clear-filters') {
+        mapQuery = ''; mapFilter = 'all'; refreshMapPage();
+        const q = document.getElementById('map-q'); if (q) q.focus();
+        return;
+      }
+      if (a === 'map-peek-close') { highlightStall(null); return; }
       if (a === 'mine-sort') { mineSort = act.dataset.sort; render(); return; }
       if (a === 'mine-view') { mineView = act.dataset.view; mineSel = null; render(); return; }
       if (a === 'submit-rating' && sheetState) {
@@ -2024,6 +2155,15 @@
         PHOTO_INPUT.click();
       } else if (a === 'toast-edit') {
         const id = toastAct.dataset.arg; hideToast(); if (id) openMealSheet(id);
+      } else if (a === 'toast-undo-meal') {
+        const u = lastMealUndo;
+        if (u && u.mealId === toastAct.dataset.arg && meals().some((m) => m.id === u.mealId)) {
+          saveMeals(u.meals);
+          showPhotoPrompt = u.showPhotoPrompt || null;
+          lastMealUndo = null;
+          logEvent('meal_undo');
+          hideToast(); render(); toast('已撤销，这顿没记');
+        }
       }
       return;
     }
@@ -2045,6 +2185,14 @@
     if (t.id === 'ms-q') { if (mealSheet) { mealSheet.query = t.value; const st = t.selectionStart; renderMealSheet(); const n = SHEET.querySelector('#ms-q'); if (n) { n.focus(); n.setSelectionRange(st, st); } } return; }
     if (t.id === 'ms-note') { const c = document.getElementById('ms-note-count'); if (c) c.textContent = `${t.value.length} / 100`; return; }
     if (t.id === 'ms-c-name' || t.id === 'ms-c-price' || t.id === 'ms-c-note') return;
+    if (t.id === 'map-q') {
+      mapQuery = t.value;
+      const st = t.selectionStart;
+      refreshMapPage();
+      const n = document.getElementById('map-q');
+      if (n) { n.focus(); n.setSelectionRange(st, st); }
+      return;
+    }
     if (t.id === 'rec-q') { recordState.query = t.value; const st = t.selectionStart; render(); const n = document.getElementById('rec-q'); if (n) { n.focus(); n.setSelectionRange(st, st); } return; }
     if (t.id === 'rec-note') { recordState.note = t.value; return; }
     if (t.id === 'rec-c-name' || t.id === 'rec-c-price' || t.id === 'rec-c-note') return;
@@ -2144,16 +2292,57 @@
     requestAnimationFrame(() => SHEET.querySelector('.sheet')?.classList.add('open'));
   }
 
-  /* 地图：平移 / 缩放 / 高亮（沿用 v2） */
+  /* 地图：平移 / 缩放 / 选点小卡 / 视图记忆 */
   let mineSort = 'time';
   let mineView = 'list';
   let mineSel = null;
   let mapState = { k: 1, tx: 0, ty: 0 };
   let activeMapId = null;
   let mapMovedAt = 0;
+  let mapLoadedArea = null;
+  let mapQuery = '';
+  let mapFilter = 'all';
+  let mapViewSaveTimer = null;
+
+  function loadMapViews() {
+    const v = store.get(K.mapViews, null);
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  }
+  function saveMapViewNow() {
+    if (mapViewSaveTimer) { clearTimeout(mapViewSaveTimer); mapViewSaveTimer = null; }
+    if (!mapLoadedArea || typeof mapState.k !== 'number') return;
+    const v = loadMapViews();
+    v[mapLoadedArea] = {
+      k: Math.round(mapState.k * 1000) / 1000,
+      tx: Math.round(mapState.tx * 10) / 10,
+      ty: Math.round(mapState.ty * 10) / 10,
+    };
+    const keys = Object.keys(v);
+    while (keys.length > 8) delete v[keys.shift()];
+    store.set(K.mapViews, v);
+  }
+  function persistMapView() { saveMapViewNow(); }
+  function scheduleMapViewSave() {
+    if (mapViewSaveTimer) clearTimeout(mapViewSaveTimer);
+    mapViewSaveTimer = setTimeout(() => { mapViewSaveTimer = null; saveMapViewNow(); }, 220);
+  }
+  function loadMapViewForArea() {
+    const saved = loadMapViews()[areaId];
+    if (saved && Number.isFinite(Number(saved.k))) {
+      mapState = {
+        k: Math.max(1, Math.min(3, Number(saved.k) || 1)),
+        tx: Number(saved.tx) || 0,
+        ty: Number(saved.ty) || 0,
+      };
+    } else mapState = { k: 1, tx: 0, ty: 0 };
+    mapLoadedArea = areaId;
+    clampMap();
+  }
   function applyZoom() {
     const g = document.getElementById('zoomG'); if (!g) return;
     g.setAttribute('transform', `translate(${mapState.tx} ${mapState.ty}) scale(${mapState.k})`);
+    const svg = g.closest ? g.closest('svg') : g.ownerSVGElement;
+    if (svg && svg.style) svg.style.touchAction = mapState.k > 1.001 ? 'none' : 'pan-y';
     if (activeMapId) positionTip(activeMapId);
   }
   function clampMap() {
@@ -2171,7 +2360,7 @@
     if (Math.abs(k2 - mapState.k) < 0.001) return;
     const ux = (pt.x - mapState.tx) / mapState.k; const uy = (pt.y - mapState.ty) / mapState.k;
     mapState.k = k2; mapState.tx = pt.x - k2 * ux; mapState.ty = pt.y - k2 * uy;
-    clampMap(); applyZoom();
+    clampMap(); applyZoom(); scheduleMapViewSave();
   }
   function zoomBy(dir) {
     const svg = document.querySelector('.map-stage svg'); if (!svg) return;
@@ -2189,19 +2378,51 @@
     tip.style.top = `${r.top - sr.top + r.height / 2}px`;
     tip.hidden = false;
   }
-  function highlightStall(id) {
+  function syncMapPeek() {
+    const sheet = document.getElementById('mapSheet'); if (!sheet) return;
+    const old = sheet.querySelector('.map-peek');
+    const show = activeMapId && mapFilteredStalls().some((s) => s.id === activeMapId);
+    if (!show) { old?.remove(); return; }
+    const html = mapPeekHTML(activeMapId);
+    if (old) { old.outerHTML = html; return; }
+    const anchor = sheet.querySelector('.map-cards') || sheet.querySelector('.map-list');
+    if (anchor) anchor.insertAdjacentHTML('beforebegin', html);
+  }
+  function highlightStall(id, opts = {}) {
+    id = id && mapFilteredStalls().some((s) => s.id === id) ? id : null;
     activeMapId = id || null;
-    const tip = document.getElementById('mapTip');
     document.querySelectorAll('.map-dot.active').forEach((n) => n.classList.remove('active'));
     document.querySelectorAll('.stall-card.active').forEach((n) => n.classList.remove('active'));
     const g = id ? document.querySelector(`[data-dot="${id}"]`) : null;
     if (g) g.classList.add('active');
-    if (id) document.querySelector(`[data-highlight="${id}"]`)?.classList.add('active');
+    const card = id ? document.querySelector(`[data-highlight="${id}"]`) : null;
+    if (card) card.classList.add('active');
+    syncMapPeek();
+    const tip = document.getElementById('mapTip');
     const stall = id ? stallsById.get(id) : null;
-    if (!tip) return;
-    if (!g || !stall) { tip.hidden = true; return; }
-    tip.textContent = `${stall.short} · ${stall.no} 号窗口`;
-    positionTip(id);
+    if (tip) {
+      if (!g || !stall) tip.hidden = true;
+      else { tip.textContent = `${stall.short} · ${stall.no} 号窗口`; positionTip(id); }
+    }
+    if (id && opts.reveal && card) card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+  }
+  function refreshMapPage() {
+    const el = document.getElementById('mapPage'); if (!el) return;
+    if (activeMapId && !mapFilteredStalls().some((s) => s.id === activeMapId)) activeMapId = null;
+    el.innerHTML = mapPageInnerHTML();
+    applyZoom();
+    if (activeMapId) highlightStall(activeMapId);
+  }
+  function nearestMapDotAt(clientX, clientY) {
+    const svg = document.querySelector('.map-stage svg'); if (!svg) return null;
+    let best = null; let bestD = Infinity;
+    svg.querySelectorAll('.map-dot[data-dot]').forEach((g) => {
+      const c = g.querySelectorAll('circle')[1]; if (!c) return;
+      const r = c.getBoundingClientRect();
+      const d = Math.hypot(clientX - (r.left + r.width / 2), clientY - (r.top + r.height / 2));
+      if (d < bestD) { bestD = d; best = g.dataset.dot; }
+    });
+    return bestD <= 24 ? best : null; // 44px+ 触控热区（含圆点半径）
   }
   const mapPointers = new Map();
   let mapGesture = null;
@@ -2209,11 +2430,14 @@
     const svg = e.target.closest && e.target.closest('.map-stage svg'); if (!svg) return;
     mapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { svg.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-    if (mapPointers.size === 1) mapGesture = { type: 'pan', svg, sx: e.clientX, sy: e.clientY, tx: mapState.tx, ty: mapState.ty };
-    else if (mapPointers.size === 2) {
+    if (mapPointers.size === 1) {
+      mapMovedAt = 0;
+      mapGesture = { type: 'pan', svg, sx: e.clientX, sy: e.clientY, tx: mapState.tx, ty: mapState.ty };
+    } else if (mapPointers.size === 2) {
       const [a, b] = [...mapPointers.values()];
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const pt = svgPoint(svg, mid.x, mid.y);
+      svg.style.touchAction = 'none';
       mapGesture = { type: 'pinch', svg, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), k: mapState.k, ux: (pt.x - mapState.tx) / mapState.k, uy: (pt.y - mapState.ty) / mapState.k };
     }
   });
@@ -2226,7 +2450,7 @@
       if (Math.abs(dx) + Math.abs(dy) > 6) mapMovedAt = Date.now();
       const a = svgPoint(g.svg, g.sx, g.sy); const b = svgPoint(g.svg, e.clientX, e.clientY);
       mapState.tx = g.tx + (b.x - a.x); mapState.ty = g.ty + (b.y - a.y);
-      clampMap(); applyZoom();
+      clampMap(); applyZoom(); scheduleMapViewSave();
     } else if (g.type === 'pinch' && mapPointers.size >= 2) {
       const [p1, p2] = [...mapPointers.values()];
       const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
@@ -2234,13 +2458,17 @@
       const pt = svgPoint(g.svg, mid.x, mid.y);
       const k2 = Math.max(1, Math.min(3, g.k * d / g.d));
       mapState.k = k2; mapState.tx = pt.x - k2 * g.ux; mapState.ty = pt.y - k2 * g.uy;
-      clampMap(); mapMovedAt = Date.now(); applyZoom();
+      clampMap(); mapMovedAt = Date.now(); applyZoom(); scheduleMapViewSave();
     }
   });
   const endMapPointer = (e) => {
     if (!mapPointers.has(e.pointerId)) return;
     mapPointers.delete(e.pointerId);
-    if (mapPointers.size === 0) { mapGesture = null; return; }
+    if (mapPointers.size === 0) {
+      if (mapMovedAt) scheduleMapViewSave();
+      if (mapGesture && mapGesture.svg && mapState.k <= 1.001) mapGesture.svg.style.touchAction = 'pan-y';
+      mapGesture = null; return;
+    }
     if (mapGesture && mapGesture.type === 'pinch' && mapPointers.size === 1) {
       const [p] = [...mapPointers.values()];
       mapGesture = { type: 'pan', svg: mapGesture.svg, sx: p.x, sy: p.y, tx: mapState.tx, ty: mapState.ty };
@@ -2253,6 +2481,7 @@
     e.preventDefault();
     setZoom(mapState.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15), svgPoint(svg, e.clientX, e.clientY));
   }, { passive: false });
+  window.addEventListener('pagehide', () => { if (mapLoadedArea) saveMapViewNow(); });
 
   /* ---------- toast ---------- */
   let toastTimer = null;
@@ -2382,9 +2611,37 @@
     const [path] = raw.split('?');
     return path.split('/').filter(Boolean);
   }
+  function hashQueryParams() {
+    const raw = location.hash.replace(/^#/, '');
+    const i = raw.indexOf('?');
+    return new URLSearchParams(i >= 0 ? raw.slice(i + 1) : '');
+  }
+  let renderedPage = null;
   function render() {
     const parts = parse();
     const page = parts[0] || 'home';
+    let mapTarget = null;
+    if (page === 'map') {
+      const hq = hashQueryParams();
+      const sid = hq.get('stall');
+      if (sid && stallsById.has(sid)) {
+        const targetArea = areaOfStall(sid);
+        if (targetArea && targetArea.id !== areaId) {
+          if (mapLoadedArea) saveMapViewNow();
+          areaId = targetArea.id; store.set(K.area, areaId);
+          selectedKey = null; homeExpanded = false; previewMode = false; previewSlot = null; selectedWant = '';
+          mapLoadedArea = null;
+        }
+        mapTarget = sid;
+      }
+      if (mapLoadedArea !== areaId) {
+        activeMapId = null; mapQuery = ''; mapFilter = 'all';
+        loadMapViewForArea();
+      }
+      if (mapTarget) activeMapId = mapTarget;
+    } else if (mapLoadedArea) {
+      saveMapViewNow(); mapLoadedArea = null; activeMapId = null;
+    }
     let html = '';
     if (page !== 'profile' && page !== 'onboarding') draft = null;
     if (page !== 'record') recordState = null;
@@ -2407,13 +2664,21 @@
     else if (page === 'feedback') html = feedbackHTML();
     else html = homeHTML();
 
+    const sameMap = page === 'map' && renderedPage === 'map';
     const y = window.scrollY;
     APP.innerHTML = html;
-    if (!page || page === 'home' || page === 'mine') window.scrollTo(0, y || 0); else window.scrollTo(0, 0);
+    renderedPage = page;
     if (page === 'map') {
-      mapState = { k: 1, tx: 0, ty: 0 }; activeMapId = null;
-      requestAnimationFrame(() => applyZoom());
-    }
+      applyZoom();
+      window.scrollTo(0, sameMap ? (y || 0) : 0);
+      if (mapTarget) {
+        highlightStall(mapTarget, { reveal: true });
+        const cleanHash = location.hash.split('?')[0];
+        try { history.replaceState(null, '', location.pathname + location.search + cleanHash); }
+        catch { location.hash = cleanHash; }
+      } else if (activeMapId) highlightStall(activeMapId);
+    } else if (!page || page === 'home' || page === 'mine') window.scrollTo(0, y || 0);
+    else window.scrollTo(0, 0);
   }
 
   /* ---------- 启动 ---------- */

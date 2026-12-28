@@ -20,6 +20,8 @@ console.log('MEASURE', JSON.stringify(await measure()));
 await page.screenshot({ path: 'projects/food-map-v2/screenshots/map.png' });
 
 // 卡片高亮 + tooltip
+await page.evaluate(() => document.querySelector('.stall-card')?.scrollIntoView({ block: 'center', inline: 'center' }));
+await sleep(200);
 await page.click('.stall-card');
 await sleep(250);
 const hl = await page.evaluate(() => {
